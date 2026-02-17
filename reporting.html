@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+  <title>Reporting - Shane LaGesse</title>
+</head>
+<body>
+    <div id="main">
+        <a href="/" id="back-button" class="fade-out">< home</a>
+        <nav id="main-header">
+            <h1 class="fade-out">reporting</h1>
+        </nav>
+        <div id="content" class="fade-out">
+            <div class="section-buttons">
+                <button class="section-btn active" data-section="usnews">US News & World Report</button>
+                <button class="section-btn" data-section="euractiv">Euractiv</button>
+                <button class="section-btn" data-section="missourian">Columbia Missourian</button>
+            </div>
+            
+            <div class="carousel-container">
+                <button class="carousel-arrow-left"><</button>
+                <button class="carousel-arrow-right">></button>
+                <div class="content-section">
+                    <!-- Cards will be populated by JavaScript -->
+                </div>
+                <div class="carousel-indicators">
+                    <!-- Indicators will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        // Remove fade-out classes after 500ms to create fade-in effect
+        setTimeout(() => {
+          document.querySelectorAll('.fade-out').forEach(el => {
+            el.classList.remove('fade-out');
+          });
+        }, 500);
+        
+        // Back button fade-out animation
+        const backButton = document.getElementById('back-button');
+        backButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            const href = backButton.getAttribute('href');
+            
+            // Fade out everything except back button
+            document.querySelector('h1').classList.add('fade-out');
+            document.getElementById('content').classList.add('fade-out');
+            
+            // Wait for fade, then fade out back button
+            setTimeout(() => {
+                backButton.classList.add('fade-out');
+            }, 250);
+            
+            // Navigate after everything has faded
+            setTimeout(() => {
+                window.location.href = href;
+            }, 500);
+        });
+
+        // Card data for each section
+        const cardData = {
+            usnews: [
+                { 
+                    title: 'Accreditation Crisis',
+                    description: 'Examining the breakdown of higher education oversight',
+                    image: 'imgs/articles/accreditation.jpg',
+                    link: 'https://www.usnews.com/education/best-graduate-schools/articles/why-college-accreditation-matters'
+                },
+                { 
+                    title: 'First-Gen Students',
+                    description: 'Challenges and triumphs of first-gen college students',
+                    image: 'imgs/articles/first-gen.png',
+                    link: 'https://www.usnews.com/education/best-colleges/articles/what-to-know-as-a-first-generation-college-student'
+                },
+                { 
+                    title: 'Legacy Admissions',
+                    description: 'The debate over inherited privilege in college admissions',
+                    image: 'imgs/articles/legacy-admissions.png',
+                    link: 'https://www.usnews.com/higher-education/articles/legacy-admissions-what-it-is-and-why-colleges-are-reconsidering-it'
+                }
+            ],
+            euractiv: [
+                { title: 'Euractiv Card 1' },
+                { title: 'Euractiv Card 2' },
+                { title: 'Euractiv Card 3' }
+            ],
+            missourian: [
+                { title: 'Missourian Card 1' },
+                { title: 'Missourian Card 2' },
+                { title: 'Missourian Card 3' }
+            ]
+        };
+
+        let currentSection = 'usnews';
+        let isTransitioning = false;
+        let hasDragged = false;
+        
+        const section = document.querySelector('.content-section');
+        const sectionButtons = document.querySelectorAll('.section-btn');
+        const leftArrow = document.querySelector('.carousel-arrow-left');
+        const rightArrow = document.querySelector('.carousel-arrow-right');
+        const indicatorsContainer = document.querySelector('.carousel-indicators');
+        
+        let isDown = false;
+        let indicators = [];
+        let scrollTimeout = null;
+        let snapTimeout = null;
+        let momentumInterval = null;
+        let isArrowNavigating = false;
+        
+        // Helper functions
+        function getCardWidth() {
+            const card = section.querySelector('.content-card');
+            return card ? card.offsetWidth : 500;
+        }
+        
+        function getGap() {
+            const computedStyle = window.getComputedStyle(section);
+            return parseFloat(computedStyle.gap) || 16;
+        }
+        
+        function getCardsPerSet() {
+            return cardData[currentSection].length;
+        }
+        
+        // Function to create indicators
+        function createIndicators(count) {
+            indicatorsContainer.innerHTML = '';
+            indicators = [];
+            for (let i = 0; i < count; i++) {
+                const indicator = document.createElement('span');
+                indicator.className = 'indicator';
+                if (i === 0) indicator.classList.add('active');
+                indicatorsContainer.appendChild(indicator);
+                indicators.push(indicator);
+            }
+        }
+        
+        // Function to update indicators based on scroll position
+        function updateIndicators() {
+            const cardWidth = getCardWidth();
+            const gap = getGap();
+            const scrollLeft = section.scrollLeft;
+            const centerPosition = scrollLeft + (section.clientWidth / 2);
+            const currentCardIndex = Math.round(centerPosition / (cardWidth + gap));
+            const cardsPerSet = getCardsPerSet();
+            
+            // Map to original card (0, 1, 2)
+            const actualIndex = currentCardIndex % cardsPerSet;
+            
+            indicators.forEach((indicator, i) => {
+                indicator.classList.toggle('active', i === actualIndex);
+            });
+        }
+        
+        // Initialize indicators for first section
+        createIndicators(cardData[currentSection].length);
+        
+        // Function to populate carousel with cards
+        function populateCarousel(sectionName, fadeIn = false) {
+            if (isTransitioning) return;
+            
+            const cards = cardData[sectionName];
+            
+            if (fadeIn) {
+                // Fade out
+                isTransitioning = true;
+                section.style.opacity = '0';
+                
+                setTimeout(() => {
+                    // Clear and rebuild
+                    section.innerHTML = '';
+                    
+                    // Create 5 copies for infinite loop
+                    for (let i = 0; i < 5; i++) {
+                        cards.forEach(card => {
+                            const cardEl = document.createElement('div');
+                            cardEl.className = 'content-card';
+                            
+                            if (card.image) {
+                                cardEl.style.backgroundImage = `url('${card.image}')`;
+                                cardEl.style.backgroundSize = 'cover';
+                                cardEl.style.backgroundPosition = 'center';
+                                
+                                // Make card clickable if link exists
+                                if (card.link) {
+                                    cardEl.style.cursor = 'pointer';
+                                    cardEl.addEventListener('click', (e) => {
+                                        // Only navigate if user didn't drag
+                                        if (!hasDragged) {
+                                            window.open(card.link, '_blank');
+                                        }
+                                    });
+                                }
+                                
+                                // Create info panel
+                                const infoPanel = document.createElement('div');
+                                infoPanel.className = 'card-info-panel';
+                                
+                                const titleEl = document.createElement('h3');
+                                titleEl.className = 'card-title';
+                                titleEl.textContent = card.title;
+                                
+                                const descEl = document.createElement('p');
+                                descEl.className = 'card-description';
+                                descEl.textContent = card.description;
+                                
+                                infoPanel.appendChild(titleEl);
+                                infoPanel.appendChild(descEl);
+                                cardEl.appendChild(infoPanel);
+                            } else {
+                                cardEl.textContent = card.title;
+                            }
+                            
+                            section.appendChild(cardEl);
+                        });
+                    }
+                    
+                    // Reset scroll position to middle copy
+                    const cardWidth = getCardWidth();
+                    const gap = getGap();
+                    section.scrollLeft = cards.length * 2 * (cardWidth + gap);
+                    
+                    // Recreate indicators for new section
+                    createIndicators(cards.length);
+                    
+                    // Fade in
+                    section.style.opacity = '1';
+                    isTransitioning = false;
+                }, 250);
+            } else {
+                // Initial load without fade
+                section.innerHTML = '';
+                
+                // Create 5 copies for infinite loop
+                for (let i = 0; i < 5; i++) {
+                    cards.forEach(card => {
+                        const cardEl = document.createElement('div');
+                        cardEl.className = 'content-card';
+                        
+                        if (card.image) {
+                            cardEl.style.backgroundImage = `url('${card.image}')`;
+                            cardEl.style.backgroundSize = 'cover';
+                            cardEl.style.backgroundPosition = 'center';
+                            
+                            if (card.link) {
+                                cardEl.style.cursor = 'pointer';
+                                cardEl.addEventListener('click', (e) => {
+                                    if (!hasDragged) {
+                                        window.open(card.link, '_blank');
+                                    }
+                                });
+                            }
+                            
+                            const infoPanel = document.createElement('div');
+                            infoPanel.className = 'card-info-panel';
+                            
+                            const titleEl = document.createElement('h3');
+                            titleEl.className = 'card-title';
+                            titleEl.textContent = card.title;
+                            
+                            const descEl = document.createElement('p');
+                            descEl.className = 'card-description';
+                            descEl.textContent = card.description;
+                            
+                            infoPanel.appendChild(titleEl);
+                            infoPanel.appendChild(descEl);
+                            cardEl.appendChild(infoPanel);
+                        } else {
+                            cardEl.textContent = card.title;
+                        }
+                        
+                        section.appendChild(cardEl);
+                    });
+                }
+                
+                // Set initial scroll position to middle copy
+                setTimeout(() => {
+                    const cardWidth = getCardWidth();
+                    const gap = getGap();
+                    section.scrollLeft = cards.length * 2 * (cardWidth + gap);
+                }, 0);
+            }
+        }
+        
+        // Section switching
+        sectionButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (button.dataset.section === currentSection) return;
+                
+                // Update active button
+                sectionButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                
+                // Update section
+                currentSection = button.dataset.section;
+                populateCarousel(currentSection, true);
+            });
+        });
+        
+        // Initialize with first section
+        populateCarousel(currentSection);
+        
+        // Infinite loop logic - check and reposition when scrolling
+        section.addEventListener('scroll', () => {
+            const cardWidth = getCardWidth();
+            const gap = getGap();
+            const cardsPerSet = getCardsPerSet();
+            const scrollLeft = section.scrollLeft;
+            const maxScrollForSet = cardsPerSet * (cardWidth + gap);
+            
+            // Check if we've scrolled too far right (into 5th copy)
+            if (scrollLeft >= maxScrollForSet * 4) {
+                section.scrollLeft = scrollLeft - (maxScrollForSet * 2);
+            }
+            // Check if we've scrolled too far left (into 1st copy)
+            else if (scrollLeft <= maxScrollForSet) {
+                section.scrollLeft = scrollLeft + (maxScrollForSet * 2);
+            }
+            
+            updateIndicators();
+            
+            // Clear any existing snap timeout
+            clearTimeout(snapTimeout);
+            
+            // Set up snap after scroll stops
+            if (!isDown && !isTransitioning && !isArrowNavigating && !momentumInterval) {
+                snapTimeout = setTimeout(() => {
+                    snapToCenter();
+                }, 150);
+            }
+        });
+        
+        // Snap to center function
+        function snapToCenter() {
+            if (isTransitioning || isDown || momentumInterval) return;
+            
+            const cardWidth = getCardWidth();
+            const gap = getGap();
+            const scrollLeft = section.scrollLeft;
+            const centerPosition = scrollLeft + (section.clientWidth / 2);
+            const cardIndex = Math.round(centerPosition / (cardWidth + gap));
+            const targetScroll = cardIndex * (cardWidth + gap) - (section.clientWidth / 2) + (cardWidth / 2);
+            
+            section.scrollTo({
+                left: targetScroll,
+                behavior: 'smooth'
+            });
+        }
+        
+        // Arrow buttons - snap to next/previous card
+        leftArrow.addEventListener('click', () => {
+            if (isTransitioning) return;
+            
+            isArrowNavigating = true;
+            const cardWidth = getCardWidth();
+            const gap = getGap();
+            const scrollLeft = section.scrollLeft;
+            const centerPosition = scrollLeft + (section.clientWidth / 2);
+            const currentCardIndex = Math.round(centerPosition / (cardWidth + gap));
+            const targetScroll = (currentCardIndex - 1) * (cardWidth + gap) - (section.clientWidth / 2) + (cardWidth / 2);
+            
+            section.scrollTo({
+                left: targetScroll,
+                behavior: 'smooth'
+            });
+            
+            setTimeout(() => {
+                isArrowNavigating = false;
+            }, 500);
+        });
+        
+        rightArrow.addEventListener('click', () => {
+            if (isTransitioning) return;
+            
+            isArrowNavigating = true;
+            const cardWidth = getCardWidth();
+            const gap = getGap();
+            const scrollLeft = section.scrollLeft;
+            const centerPosition = scrollLeft + (section.clientWidth / 2);
+            const currentCardIndex = Math.round(centerPosition / (cardWidth + gap));
+            const targetScroll = (currentCardIndex + 1) * (cardWidth + gap) - (section.clientWidth / 2) + (cardWidth / 2);
+            
+            section.scrollTo({
+                left: targetScroll,
+                behavior: 'smooth'
+            });
+            
+            setTimeout(() => {
+                isArrowNavigating = false;
+            }, 500);
+        });
+        
+        // Drag scrolling with momentum
+        let startX, scrollLeft, velocity = 0, lastX = 0, lastTime = Date.now();
+        
+        section.addEventListener('mousedown', (e) => {
+            // Stop any ongoing momentum
+            if (momentumInterval) {
+                cancelAnimationFrame(momentumInterval);
+                momentumInterval = null;
+            }
+            
+            isDown = true;
+            hasDragged = false;
+            section.style.cursor = 'grabbing';
+            startX = e.pageX - section.offsetLeft;
+            scrollLeft = section.scrollLeft;
+            velocity = 0;
+            lastX = e.pageX;
+            lastTime = Date.now();
+        });
+        
+        section.addEventListener('mouseleave', () => {
+            if (isDown) {
+                isDown = false;
+                section.style.cursor = 'grab';
+                applyMomentum();
+            }
+        });
+        
+        section.addEventListener('mouseup', () => {
+            isDown = false;
+            section.style.cursor = 'grab';
+            applyMomentum();
+        });
+        
+        section.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - section.offsetLeft;
+            const walk = (x - startX) * 1.5; // Increased sensitivity
+            
+            // Track if user actually dragged
+            if (Math.abs(walk) > 5) {
+                hasDragged = true;
+            }
+            
+            section.scrollLeft = scrollLeft - walk;
+            
+            // Calculate velocity
+            const now = Date.now();
+            const dt = now - lastTime;
+            if (dt > 0) {
+                const dx = e.pageX - lastX;
+                velocity = dx / dt;
+            }
+            lastX = e.pageX;
+            lastTime = now;
+        });
+        
+        // Touch events with momentum
+        let touchStartX = 0, touchScrollLeft = 0, touchVelocity = 0, touchLastX = 0, touchLastTime = Date.now();
+        
+        section.addEventListener('touchstart', (e) => {
+            // Stop any ongoing momentum
+            if (momentumInterval) {
+                cancelAnimationFrame(momentumInterval);
+                momentumInterval = null;
+            }
+            
+            touchStartX = e.touches[0].pageX;
+            touchScrollLeft = section.scrollLeft;
+            touchVelocity = 0;
+            touchLastX = e.touches[0].pageX;
+            touchLastTime = Date.now();
+            hasDragged = false;
+        });
+        
+        section.addEventListener('touchmove', (e) => {
+            const x = e.touches[0].pageX;
+            const walk = (touchStartX - x);
+            
+            if (Math.abs(walk) > 5) {
+                hasDragged = true;
+            }
+            
+            section.scrollLeft = touchScrollLeft + walk;
+            
+            const now = Date.now();
+            const dt = now - touchLastTime;
+            if (dt > 0) {
+                const dx = x - touchLastX;
+                touchVelocity = dx / dt;
+            }
+            touchLastX = x;
+            touchLastTime = now;
+        });
+        
+        section.addEventListener('touchend', () => {
+            applyMomentum(touchVelocity);
+        });
+        
+        function applyMomentum(vel = velocity) {
+            const absVelocity = Math.abs(vel);
+            
+            // If velocity is low, just snap
+            if (absVelocity < 0.3) {
+                setTimeout(() => snapToCenter(), 50);
+                return;
+            }
+            
+            // Apply momentum with deceleration
+            let currentVelocity = vel * 15; // Scale up velocity
+            const deceleration = 0.92; // Deceleration factor
+            
+            function momentumStep() {
+                if (Math.abs(currentVelocity) > 0.5) {
+                    section.scrollLeft -= currentVelocity;
+                    currentVelocity *= deceleration;
+                    momentumInterval = requestAnimationFrame(momentumStep);
+                } else {
+                    momentumInterval = null;
+                    // Snap to center after momentum stops
+                    setTimeout(() => snapToCenter(), 50);
+                }
+            }
+            
+            momentumInterval = requestAnimationFrame(momentumStep);
+        }
+        
+        // Indicator click to jump to card
+        function setupIndicatorClicks() {
+            indicators.forEach((indicator, targetIndex) => {
+                indicator.addEventListener('click', () => {
+                    if (isTransitioning) return;
+                    
+                    const cardWidth = getCardWidth();
+                    const gap = getGap();
+                    const scrollLeft = section.scrollLeft;
+                    const centerPosition = scrollLeft + (section.clientWidth / 2);
+                    const currentCardIndex = Math.round(centerPosition / (cardWidth + gap));
+                    const cardsPerSet = getCardsPerSet();
+                    const currentActualIndex = currentCardIndex % cardsPerSet;
+                    
+                    // Calculate how many cards to move
+                    let cardDiff = targetIndex - currentActualIndex;
+                    
+                    const targetScroll = (currentCardIndex + cardDiff) * (cardWidth + gap) - (section.clientWidth / 2) + (cardWidth / 2);
+                    
+                    section.scrollTo({
+                        left: targetScroll,
+                        behavior: 'smooth'
+                    });
+                });
+            });
+        }
+        
+        // Setup indicator clicks after initial population
+        setTimeout(() => setupIndicatorClicks(), 100);
+      });
+    </script>
+</body>
+</html>

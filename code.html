@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+  <title>Shane LaGesse - Code</title>
+</head>
+<body>
+    <div id="main">
+        <a href="/" id="back-button" class="fade-out">< home</a>
+        <nav id="main-header">
+            <h1 class="fade-out">code</h1>
+        </nav>
+        <div id="content" class="fade-out">
+            <div class="fullscreen-carousel-container">
+                <button class="fullscreen-arrow fullscreen-arrow-left"><</button>
+                <button class="fullscreen-arrow fullscreen-arrow-right">></button>
+                <div class="fullscreen-carousel">
+                    <div class="fullscreen-card">
+                        <div class="fullscreen-card-image">
+                            <img src="whosepaper.png" alt="WhosePaper">
+                        </div>
+                        <div class="fullscreen-card-info">
+                            <h2>WhosePaper</h2>
+                            <p>A news outlet guessing game that challenges players to identify the political bias of different publishers. Built with vanilla JavaScript, this interactive web app helps users understand media literacy by testing their ability to distinguish between news sources.</p>
+                        </div>
+                    </div>
+                    <div class="fullscreen-card">
+                        <div class="fullscreen-card-info">
+                            <h2>Project 2</h2>
+                            <p>Coming soon - another exciting project showcase.</p>
+                        </div>
+                    </div>
+                    <div class="fullscreen-card">
+                        <div class="fullscreen-card-info">
+                            <h2>Project 3</h2>
+                            <p>Coming soon - more work to share.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="carousel-indicators">
+                <!-- Indicators will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        // Remove fade-out classes after 500ms to create fade-in effect
+        setTimeout(() => {
+          document.querySelectorAll('.fade-out').forEach(el => {
+            el.classList.remove('fade-out');
+          });
+        }, 500);
+        
+        // Back button fade-out animation
+        const backButton = document.getElementById('back-button');
+        backButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            const href = backButton.getAttribute('href');
+            
+            // Fade out everything except back button
+            document.querySelector('h1').classList.add('fade-out');
+            document.getElementById('content').classList.add('fade-out');
+            
+            // Wait for fade, then fade out back button
+            setTimeout(() => {
+                backButton.classList.add('fade-out');
+            }, 250);
+            
+            // Navigate after everything has faded
+            setTimeout(() => {
+                window.location.href = href;
+            }, 500);
+        });
+        
+        // Fullscreen carousel with momentum and snapping
+        const carouselWrapper = document.querySelector('.fullscreen-carousel-container');
+        const carouselContainer = document.querySelector('.fullscreen-carousel');
+        const originalCards = Array.from(document.querySelectorAll('.fullscreen-card'));
+        const leftArrow = document.querySelector('.fullscreen-arrow-left');
+        const rightArrow = document.querySelector('.fullscreen-arrow-right');
+        const indicatorsContainer = document.querySelector('.carousel-indicators');
+        
+        const numCards = originalCards.length;
+        let isAnimating = false;
+        let momentumInterval = null;
+        
+        // Create indicators
+        originalCards.forEach((card, i) => {
+            const indicator = document.createElement('span');
+            indicator.className = 'indicator';
+            if (i === 0) indicator.classList.add('active');
+            indicatorsContainer.appendChild(indicator);
+        });
+        
+        const indicators = document.querySelectorAll('.indicator');
+        
+        // Convert to horizontal scroll container
+        carouselWrapper.style.overflowX = 'auto';
+        carouselWrapper.style.overflowY = 'hidden';
+        carouselWrapper.style.scrollbarWidth = 'none';
+        carouselWrapper.style.msOverflowStyle = 'none';
+        carouselWrapper.style.cursor = 'grab';
+        
+        // Hide scrollbar
+        const style = document.createElement('style');
+        style.textContent = `
+            .fullscreen-carousel-container::-webkit-scrollbar {
+                display: none;
+            }
+        `;
+        document.head.appendChild(style);
+        
+        carouselContainer.style.display = 'flex';
+        carouselContainer.style.transition = 'none';
+        carouselContainer.style.transform = 'none';
+        
+        // Build carousel with 5x copies for infinite loop
+        carouselContainer.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+            originalCards.forEach(card => {
+                const clone = card.cloneNode(true);
+                clone.style.minWidth = '100%';
+                clone.style.width = '100%';
+                clone.style.flexShrink = '0';
+                carouselContainer.appendChild(clone);
+            });
+        }
+        
+        // Helper functions
+        function getCardWidth() {
+            return carouselWrapper.offsetWidth;
+        }
+        
+        function updateIndicators() {
+            const cardWidth = getCardWidth();
+            const scrollLeft = carouselWrapper.scrollLeft;
+            const centerPosition = scrollLeft + (carouselWrapper.clientWidth / 2);
+            const currentCardIndex = Math.round(centerPosition / cardWidth - 1);
+            const actualIndex = currentCardIndex % numCards;
+            
+            indicators.forEach((indicator, i) => {
+                indicator.classList.toggle('active', i === actualIndex);
+            });
+        }
+        
+        // Set initial scroll position to middle copy
+        setTimeout(() => {
+            const cardWidth = getCardWidth();
+            carouselWrapper.scrollLeft = numCards * 2 * cardWidth;
+        }, 0);
+        
+        // Infinite loop logic - check and reposition when scrolling
+        carouselWrapper.addEventListener('scroll', () => {
+            const cardWidth = getCardWidth();
+            const scrollLeft = carouselWrapper.scrollLeft;
+            const maxScrollForSet = numCards * cardWidth;
+            
+            // Check if we've scrolled too far right (into 5th copy)
+            if (scrollLeft >= maxScrollForSet * 4) {
+                carouselWrapper.scrollLeft = scrollLeft - (maxScrollForSet * 2);
+            }
+            // Check if we've scrolled too far left (into 1st copy)
+            else if (scrollLeft <= maxScrollForSet) {
+                carouselWrapper.scrollLeft = scrollLeft + (maxScrollForSet * 2);
+            }
+            
+            updateIndicators();
+            
+            // Clear any existing snap timeout
+            clearTimeout(snapTimeout);
+            
+            // Set up snap after scroll stops (for wheel/trackpad scrolling)
+            if (!isDown && !isArrowNavigating && !momentumInterval) {
+                snapTimeout = setTimeout(() => {
+                    snapToCenter();
+                }, 150);
+            }
+        });
+        
+        // Snap to center function
+        function snapToCenter() {
+            if (isAnimating || isDown || momentumInterval) return;
+            
+            const cardWidth = getCardWidth();
+            const scrollLeft = carouselWrapper.scrollLeft;
+            const cardIndex = Math.round(scrollLeft / cardWidth);
+            const targetScroll = cardIndex * cardWidth;
+            
+            carouselWrapper.scrollTo({
+                left: targetScroll,
+                behavior: 'smooth'
+            });
+        }
+        
+        // Arrow buttons - snap to next/previous card
+        let isArrowNavigating = false;
+        
+        leftArrow.addEventListener('click', () => {
+            if (isAnimating) return;
+            
+            isArrowNavigating = true;
+            const cardWidth = getCardWidth();
+            const scrollLeft = carouselWrapper.scrollLeft;
+            const currentCardIndex = Math.round(scrollLeft / cardWidth);
+            const targetScroll = (currentCardIndex - 1) * cardWidth;
+            
+            carouselWrapper.scrollTo({
+                left: targetScroll,
+                behavior: 'smooth'
+            });
+            
+            setTimeout(() => {
+                isArrowNavigating = false;
+            }, 500);
+        });
+        
+        rightArrow.addEventListener('click', () => {
+            if (isAnimating) return;
+            
+            isArrowNavigating = true;
+            const cardWidth = getCardWidth();
+            const scrollLeft = carouselWrapper.scrollLeft;
+            const currentCardIndex = Math.round(scrollLeft / cardWidth);
+            const targetScroll = (currentCardIndex + 1) * cardWidth;
+            
+            carouselWrapper.scrollTo({
+                left: targetScroll,
+                behavior: 'smooth'
+            });
+            
+            setTimeout(() => {
+                isArrowNavigating = false;
+            }, 500);
+        });
+        
+        // Drag scrolling with momentum
+        let isDown = false;
+        let startX, scrollLeft, velocity = 0, lastX = 0, lastTime = Date.now();
+        let snapTimeout = null;
+        
+        carouselWrapper.addEventListener('mousedown', (e) => {
+            // Stop any ongoing momentum
+            if (momentumInterval) {
+                cancelAnimationFrame(momentumInterval);
+                momentumInterval = null;
+            }
+            
+            clearTimeout(snapTimeout);
+            
+            isDown = true;
+            carouselWrapper.style.cursor = 'grabbing';
+            startX = e.pageX - carouselWrapper.offsetLeft;
+            scrollLeft = carouselWrapper.scrollLeft;
+            velocity = 0;
+            lastX = e.pageX;
+            lastTime = Date.now();
+        });
+        
+        carouselWrapper.addEventListener('mouseleave', () => {
+            if (isDown) {
+                isDown = false;
+                carouselWrapper.style.cursor = 'grab';
+                applyMomentum();
+            }
+        });
+        
+        carouselWrapper.addEventListener('mouseup', () => {
+            isDown = false;
+            carouselWrapper.style.cursor = 'grab';
+            applyMomentum();
+        });
+        
+        carouselWrapper.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - carouselWrapper.offsetLeft;
+            const walk = (x - startX) * 1.5;
+            
+            carouselWrapper.scrollLeft = scrollLeft - walk;
+            
+            // Calculate velocity
+            const now = Date.now();
+            const dt = now - lastTime;
+            if (dt > 0) {
+                const dx = e.pageX - lastX;
+                velocity = dx / dt;
+            }
+            lastX = e.pageX;
+            lastTime = now;
+        });
+        
+        // Touch events with momentum
+        let touchStartX = 0, touchScrollLeft = 0, touchVelocity = 0, touchLastX = 0, touchLastTime = Date.now();
+        
+        carouselWrapper.addEventListener('touchstart', (e) => {
+            // Stop any ongoing momentum
+            if (momentumInterval) {
+                cancelAnimationFrame(momentumInterval);
+                momentumInterval = null;
+            }
+            
+            clearTimeout(snapTimeout);
+            
+            touchStartX = e.touches[0].pageX;
+            touchScrollLeft = carouselWrapper.scrollLeft;
+            touchVelocity = 0;
+            touchLastX = e.touches[0].pageX;
+            touchLastTime = Date.now();
+        });
+        
+        carouselWrapper.addEventListener('touchmove', (e) => {
+            const x = e.touches[0].pageX;
+            const walk = (touchStartX - x);
+            
+            carouselWrapper.scrollLeft = touchScrollLeft + walk;
+            
+            const now = Date.now();
+            const dt = now - touchLastTime;
+            if (dt > 0) {
+                const dx = x - touchLastX;
+                touchVelocity = dx / dt;
+            }
+            touchLastX = x;
+            touchLastTime = now;
+        });
+        
+        carouselWrapper.addEventListener('touchend', () => {
+            applyMomentum(touchVelocity);
+        });
+        
+        function applyMomentum(vel = velocity) {
+            const absVelocity = Math.abs(vel);
+            
+            // If velocity is low, just snap
+            if (absVelocity < 0.3) {
+                snapTimeout = setTimeout(() => snapToCenter(), 50);
+                return;
+            }
+            
+            // Apply momentum with deceleration
+            let currentVelocity = vel * 15;
+            const deceleration = 0.92;
+            
+            function momentumStep() {
+                if (Math.abs(currentVelocity) > 0.5) {
+                    carouselWrapper.scrollLeft -= currentVelocity;
+                    currentVelocity *= deceleration;
+                    momentumInterval = requestAnimationFrame(momentumStep);
+                } else {
+                    momentumInterval = null;
+                    snapTimeout = setTimeout(() => snapToCenter(), 50);
+                }
+            }
+            
+            momentumInterval = requestAnimationFrame(momentumStep);
+        }
+        
+        // Indicator clicks
+        indicators.forEach((indicator, targetIndex) => {
+            indicator.addEventListener('click', () => {
+                if (isAnimating) return;
+                
+                const cardWidth = getCardWidth();
+                const scrollLeft = carouselWrapper.scrollLeft;
+                const currentCardIndex = Math.round(scrollLeft / cardWidth);
+                const currentActualIndex = currentCardIndex % numCards;
+                
+                let cardDiff = targetIndex - currentActualIndex;
+                const targetScroll = (currentCardIndex + cardDiff) * cardWidth;
+                
+                carouselWrapper.scrollTo({
+                    left: targetScroll,
+                    behavior: 'smooth'
+                });
+            });
+        });
+      });
+    </script>
+</body>
+</html>

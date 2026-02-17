@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+  <title>Shane LaGesse - Graphics</title>
+</head>
+<body>
+    <div id="main">
+        <a href="/" id="back-button" class="fade-out">< home</a>
+        <nav id="main-header">
+            <h1 class="fade-out">graphics</h1>
+        </nav>
+        <div id="content" class="fade-out">
+            <!-- Main content goes here -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        // Remove fade-out classes after 500ms to create fade-in effect
+        setTimeout(() => {
+          document.querySelectorAll('.fade-out').forEach(el => {
+            el.classList.remove('fade-out');
+          });
+        }, 500);
+        
+        // Back button fade-out animation
+        const backButton = document.getElementById('back-button');
+        backButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            const href = backButton.getAttribute('href');
+            
+            // Fade out everything except back button
+            document.querySelector('h1').classList.add('fade-out');
+            document.getElementById('content').classList.add('fade-out');
+            
+            // Wait for fade, then fade out back button
+            setTimeout(() => {
+                backButton.classList.add('fade-out');
+            }, 250);
+            
+            // Navigate after everything has faded
+            setTimeout(() => {
+                window.location.href = href;
+            }, 500);
+        });
+      });
+    </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+  <title>Shane LaGesse</title>
+</head>
+<body>
+  <div id="index">
+    <nav id="header">
+        <h1 id="index-header">Shane LaGesse</h1>
+    </nav>
+    <div id="nav">
+        <div class="link-container" data-color="lightgreen">
+            <a href="reporting">> reporting</a>
+        </div>
+        <div class="link-container" data-color="lightgreen">
+            <a href="code">> code</a>
+        </div>
+        <div class="link-container" data-color="lightgreen">
+            <a href="graphics">> graphics</a>
+        </div>
+        <div class="link-container" data-color="lightgreen">
+            <a href="resume">> resume</a>
+        </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+    // Clear all fade-out classes on page load
+    document.querySelectorAll('.fade-out').forEach(el => {
+      el.classList.remove('fade-out');
+    });
+  
+      window.addEventListener('pageshow', (event) => {
+      document.querySelectorAll('.fade-out').forEach(el => {
+          el.classList.remove('fade-out');
+      });
+      });
+      
+    const links = document.querySelectorAll('#nav a');
+    const containers = document.querySelectorAll('.link-container');
+    
+    links.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault(); 
+        
+        const href = link.getAttribute('href');
+        const clickedContainer = link.parentElement;
+        
+        document.querySelector('h1').classList.add('fade-out');
+        containers.forEach(container => {
+          if (container !== clickedContainer) {
+            container.classList.add('fade-out');
+          }
+        });
+              
+        setTimeout(() => {
+          clickedContainer.classList.add('fade-out');
+          console.log('fading out clicked container');
+        }, 250);
+        
+        setTimeout(() => {
+          window.location.href = href;
+        }, 500); 
+      });
+    });
+  });
+    </script>
+</body>
+</html>
