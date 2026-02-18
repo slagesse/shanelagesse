@@ -13,8 +13,16 @@
             <h1 class="fade-out">graphics</h1>
         </nav>
         <div id="content" class="fade-out">
-            <!-- Main content goes here -->
+            <div class="graphics-gallery">
+                <!-- Images will be populated by JavaScript -->
+            </div>
         </div>
+    </div>
+
+    <!-- Fullscreen image viewer -->
+    <div id="fullscreen-viewer" class="fullscreen-viewer">
+        <button class="close-viewer">×</button>
+        <img src="" alt="Fullscreen view">
     </div>
 
     <script>
@@ -45,6 +53,78 @@
             setTimeout(() => {
                 window.location.href = href;
             }, 500);
+        });
+        
+        // Gallery setup
+        const gallery = document.querySelector('.graphics-gallery');
+        const fullscreenViewer = document.getElementById('fullscreen-viewer');
+        const fullscreenImg = fullscreenViewer.querySelector('img');
+        const closeBtn = document.querySelector('.close-viewer');
+        
+        // Fetch all images from server API
+        async function loadGalleryImages() {
+            try {
+                const response = await fetch('/api/graphics');
+                const data = await response.json();
+                return data.images || [];
+            } catch (error) {
+                console.error('Error loading images:', error);
+                return [];
+            }
+        }
+        
+        // Load and populate gallery
+        loadGalleryImages().then(images => {
+            if (images.length === 0) {
+                gallery.innerHTML = '<p style="text-align: center; color: #666; font-size: 1.5rem;">No images found in imgs/graphics/</p>';
+                return;
+            }
+            
+            images.forEach(imgSrc => {
+                const imgContainer = document.createElement('div');
+                imgContainer.className = 'gallery-item';
+                
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                img.alt = 'Graphics work';
+                
+                // Handle load errors
+                img.onerror = () => {
+                    imgContainer.remove();
+                };
+                
+                imgContainer.appendChild(img);
+                gallery.appendChild(imgContainer);
+                
+                // Click to open fullscreen
+                imgContainer.addEventListener('click', () => {
+                    fullscreenImg.src = imgSrc;
+                    fullscreenViewer.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                });
+            });
+        });
+        
+        // Close fullscreen viewer
+        closeBtn.addEventListener('click', () => {
+            fullscreenViewer.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+        
+        // Close on background click
+        fullscreenViewer.addEventListener('click', (e) => {
+            if (e.target === fullscreenViewer) {
+                fullscreenViewer.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+        
+        // Close on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && fullscreenViewer.classList.contains('active')) {
+                fullscreenViewer.classList.remove('active');
+                document.body.style.overflow = '';
+            }
         });
       });
     </script>

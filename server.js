@@ -1,11 +1,33 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Serve static files from the current directory
 app.use(express.static(__dirname));
+
+// API endpoint to list graphics images
+app.get('/api/graphics', (req, res) => {
+  const graphicsDir = path.join(__dirname, 'imgs', 'graphics');
+  
+  fs.readdir(graphicsDir, (err, files) => {
+    if (err) {
+      return res.json({ images: [] });
+    }
+    
+    // Filter for image files only
+    const imageFiles = files.filter(file => {
+      const ext = path.extname(file).toLowerCase();
+      return ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(ext);
+    });
+    
+    // Return full paths
+    const imagePaths = imageFiles.map(file => `imgs/graphics/${file}`);
+    res.json({ images: imagePaths });
+  });
+});
 
 // Serve index.html at the root route
 app.get('/', (req, res) => {
