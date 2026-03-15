@@ -1,0 +1,68 @@
+{
+  "usnews": [
+    {
+      "title": "Accreditation Analysis",
+      "description": "Breaking down higher education oversight and what accreditation means for students, parents and faculty.",
+      "image": "imgs/articles/usnews/accreditation.jpg",
+      "link": "https://www.usnews.com/education/best-graduate-schools/articles/why-college-accreditation-matters"
+    },
+    {
+      "title": "Reconsidering Legacy Admissions",
+      "description": "A cross-section of the debate over legacy admissions amid the upheaval of affirmative action.",
+      "image": "imgs/articles/usnews/legacy-admissions.png",
+      "link": "https://www.usnews.com/higher-education/articles/legacy-admissions-what-it-is-and-why-colleges-are-reconsidering-it"
+    },
+    {
+      "title": "First-Gen Students",
+      "description": "Exploring challenges and resources to navigate the systems of higher education as a first-generation student",
+      "image": "imgs/articles/usnews/first-gen.png",
+      "link": "https://www.usnews.com/education/best-colleges/articles/what-to-know-as-a-first-generation-college-student"
+    },
+    {
+      "title": "STEM Major Analysis",
+      "description": "Dissecting the demands and opportunities presented by a STEM degree.",
+      "image": "imgs/articles/usnews/stem-major.png",
+      "link": "https://www.usnews.com/education/best-colleges/articles/determine-whether-a-stem-major-is-the-right-choice?edu-2294-control=true"
+    }
+  ],
+  "euractiv": [
+    {
+      "title": "Brussels Government Deadlock",
+      "description": "Brussels makes a stride to form a government, facing continued deadlock.",
+      "image": "https://www.euractiv.com/content/uploads/sites/2/2025/07/13008403-scaled-e1752568066851-1024x621.jpg",
+      "link": "https://www.euractiv.com/news/400-days-later-brussels-struggles-to-start-talks-on-government-deadlock/"
+    },
+    {
+      "title": "EU Russian Energy Reliance",
+      "description": "An analysis of the EU's dependence on Russian energy despite heavy sanctions amid its war on Ukraine.",
+      "image": "https://www.euractiv.com/content/uploads/sites/2/2025/07/GettyImages-1242109435.jpg",
+      "link": "https://www.euractiv.com/news/how-close-is-the-eu-to-quitting-russian-energy/"
+    },
+    {
+      "title": "EU countries tackle false internships",
+      "description": "EU ministers address the widespread issue of false/unfairly unpaid internships across the bloc.",
+      "image": "https://www.euractiv.com/content/uploads/sites/2/2025/06/12662833-e1750404682442.jpg",
+      "link": "https://www.euractiv.com/news/eu-governments-agree-position-on-tackling-fake-internships/"
+    }
+  ],
+  "missourian": [
+    {
+      "title": "Missouri challenges abortion rights",
+      "description": "Missouri legislature takes steps to challenge recently passed abortion amendment via attorney general powers.",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/6/68/MissouriCapitol.jpg",
+      "link": "https://www.columbiamissourian.com/news/state_news/legislature-gives-attorney-general-more-power-to-challenge-abortion-rights/article_24315cee-2a1f-43c4-9c67-f2df006284a7.html"
+    },
+    {
+      "title": "Chiefs stadium bill stalls",
+      "description": "A bill to fund a new Chiefs stadium – a last-ditch effort to keep the team in the state – stalls.",
+      "image": "https://bloximages.newyork1.vip.townnews.com/columbiamissourian.com/content/tncms/assets/v3/editorial/c/04/c041c716-f491-4f3f-9fc8-62f88ba37b0b/6598bf5069f0a.image.jpg",
+      "link": "https://www.columbiamissourian.com/news/state_news/kansas-city-stadium-bill-stalls-in-senate/article_45f68acc-594c-4b53-9f16-3947e9419548.html"
+    },
+    {
+      "title": "State-run presidential primary debate",
+      "description": "Missouri senate considers instating a state-run presidential primary.",
+      "image": "https://luskin.ucla.edu/wp-content/uploads/2020/10/voting.jpg",
+      "link": "https://www.columbiamissourian.com/news/state_news/decision-on-presidential-primary-moves-to-the-senate/article_7d5c33d3-0ff6-4da2-9e6c-def99bce2d01.html"
+    }
+  ]
+}

@@ -22,6 +22,8 @@
     <!-- Fullscreen image viewer -->
     <div id="fullscreen-viewer" class="fullscreen-viewer">
         <button class="close-viewer">×</button>
+        <button class="fullscreen-arrow fullscreen-arrow-left" id="viewer-prev"><</button>
+        <button class="fullscreen-arrow fullscreen-arrow-right" id="viewer-next">></button>
         <img src="" alt="Fullscreen view">
     </div>
 
@@ -60,7 +62,17 @@
         const fullscreenViewer = document.getElementById('fullscreen-viewer');
         const fullscreenImg = fullscreenViewer.querySelector('img');
         const closeBtn = document.querySelector('.close-viewer');
-        
+        const prevBtn = document.getElementById('viewer-prev');
+        const nextBtn = document.getElementById('viewer-next');
+
+        let images = [];
+        let currentIndex = 0;
+
+        function showImage(index) {
+            currentIndex = (index + images.length) % images.length;
+            fullscreenImg.src = images[currentIndex];
+        }
+
         // Fetch all images from server API
         async function loadGalleryImages() {
             try {
@@ -72,45 +84,57 @@
                 return [];
             }
         }
-        
+
         // Load and populate gallery
-        loadGalleryImages().then(images => {
+        loadGalleryImages().then(imgs => {
+            images = imgs;
+
             if (images.length === 0) {
                 gallery.innerHTML = '<p style="text-align: center; color: #666; font-size: 1.5rem;">No images found in imgs/graphics/</p>';
                 return;
             }
-            
-            images.forEach(imgSrc => {
+
+            images.forEach((imgSrc, index) => {
                 const imgContainer = document.createElement('div');
                 imgContainer.className = 'gallery-item';
-                
+
                 const img = document.createElement('img');
                 img.src = imgSrc;
                 img.alt = 'Graphics work';
-                
-                // Handle load errors
+
                 img.onerror = () => {
                     imgContainer.remove();
                 };
-                
+
                 imgContainer.appendChild(img);
                 gallery.appendChild(imgContainer);
-                
-                // Click to open fullscreen
+
                 imgContainer.addEventListener('click', () => {
+                    currentIndex = index;
                     fullscreenImg.src = imgSrc;
                     fullscreenViewer.classList.add('active');
                     document.body.style.overflow = 'hidden';
                 });
             });
         });
-        
+
+        // Arrow buttons
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showImage(currentIndex - 1);
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showImage(currentIndex + 1);
+        });
+
         // Close fullscreen viewer
         closeBtn.addEventListener('click', () => {
             fullscreenViewer.classList.remove('active');
             document.body.style.overflow = '';
         });
-        
+
         // Close on background click
         fullscreenViewer.addEventListener('click', (e) => {
             if (e.target === fullscreenViewer) {
@@ -118,12 +142,17 @@
                 document.body.style.overflow = '';
             }
         });
-        
-        // Close on escape key
+
+        // Keyboard navigation
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && fullscreenViewer.classList.contains('active')) {
+            if (!fullscreenViewer.classList.contains('active')) return;
+            if (e.key === 'Escape') {
                 fullscreenViewer.classList.remove('active');
                 document.body.style.overflow = '';
+            } else if (e.key === 'ArrowLeft') {
+                showImage(currentIndex - 1);
+            } else if (e.key === 'ArrowRight') {
+                showImage(currentIndex + 1);
             }
         });
       });

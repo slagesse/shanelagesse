@@ -93,12 +93,13 @@ h1 {
 
 #back-button {
     position: fixed;
+    z-index: 9999;
 
     margin-left: 2rem;
     margin-top: 1rem;
 
     width: max-content;
-    
+
     font-size: 2rem;
     text-decoration: none;
     color: black;
@@ -106,7 +107,7 @@ h1 {
     background-color: white;
 
     padding: 5px 10px;
-    
+
     transition: opacity 0.25s ease, margin-left 0.2s;
 }
 
@@ -166,8 +167,10 @@ h1 {
 
 .carousel-container {
     position: relative;
-    margin: 1rem 2rem;
-
+    width: 100vw;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 1rem 0;
 }
 
 .content-section {
@@ -196,20 +199,57 @@ h1 {
 .content-card {
     width: 500px;
     height: 300px;
-    
+
     background-color: white;
     border-radius: 1rem;
 
     margin-bottom: 1rem;
-    
+
     flex-shrink: 0;
-    
+
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
     font-size: 2rem;
 
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+
+    overflow: hidden;
+    -webkit-user-drag: none;
+    user-select: none;
+}
+
+.card-image {
+    flex: 1;
+    background-size: cover;
+    background-position: center;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.card-info-panel {
+    height: 33.33%;
+    flex-shrink: 0;
+
+    background-color: white;
+    padding: 0 1.25rem;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.card-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+    color: black;
+}
+
+.card-description {
+    font-size: 1rem;
+    margin: 0;
+    color: #333;
+    line-height: 1.4;
 }
 
 #content {
@@ -220,7 +260,7 @@ h1 {
 .carousel-arrow-right {
     position: absolute;
     top: 0;
-    height: 100%;
+    height: 300px;
     width: 80px;
         
     font-size: 3rem;
@@ -259,6 +299,19 @@ h1 {
         /* Make cards responsive to screen width on mobile */
         width: 80vw;
         min-width: 280px;
+        height: auto;
+        align-items: stretch;
+    }
+
+    .card-image {
+        height: 55vw;
+        min-height: 160px;
+        flex: none;
+    }
+
+    .card-info-panel {
+        height: auto;
+        padding: 0.75rem 1rem;
     }
 
     #main-header {
@@ -274,8 +327,7 @@ h1 {
     
     .carousel-arrow-left,
     .carousel-arrow-right {
-        width: 60px;
-        font-size: 2rem;
+        display: none;
     }
     
     .carousel-container {
@@ -303,23 +355,23 @@ h1 {
     }
     
     .fullscreen-arrow {
-        top: auto;
-        bottom: 60px;
-        height: 60px;
-        width: 60px;
-        font-size: 2rem;
+        display: none;
     }
-    
-    .fullscreen-arrow-left {
-        left: 20px;
-    }
-    
-    .fullscreen-arrow-right {
-        right: 20px;
-    }
-    
+
+    /* reporting.html: indicators inside .carousel-container → absolute within it */
     .carousel-indicators {
-        bottom: 70px;
+        position: absolute;
+        bottom: 10px;
+        margin-top: 0;
+    }
+
+    /* code.html: indicators are direct children of #content, centered at bottom */
+    #content > .carousel-indicators {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        margin-top: 0;
     }
 }
 .fullscreen-carousel-container {
@@ -432,39 +484,6 @@ h1 {
     background-color: lightgreen;
     border: 2px solid lightgreen;
 }
-.content-card {
-    position: relative;
-    overflow: hidden;
-}
-
-.card-info-panel {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 33.33%;
-    
-    background-color: white;
-    padding: 2rem;
-    
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.card-title {
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin: 0 0 0.5rem 0;
-    color: black;
-}
-
-.card-description {
-    font-size: 1rem;
-    margin: 0;
-    color: #333;
-    line-height: 1.4;
-}
 .fullscreen-card {
     display: flex;
     flex-direction: column;
@@ -480,8 +499,8 @@ h1 {
 }
 
 .fullscreen-card-image img {
+    width: 100%;
     height: 100%;
-    width: auto;
     object-fit: contain;
 }
 
@@ -621,8 +640,49 @@ h1 {
     .gallery-item {
         width: 100%;
     }
-    
+
     .graphics-gallery {
         padding: 0 1rem;
     }
+
+
+}
+
+/* Resume */
+.resume-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 0 2rem;
+}
+
+.resume-embed {
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 280px);
+    object-fit: contain;
+
+
+}
+
+#resume-viewer-img {
+    cursor: grab;
+    user-select: none;
+}
+
+.resume-download {
+    font-size: 1.5rem;
+    font-family: 'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+    font-weight: lighter;
+    padding: 0.5rem 2rem;
+    background-color: black;
+    color: white;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.resume-download:hover {
+    color: lightgreen;
 }

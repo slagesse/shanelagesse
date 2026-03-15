@@ -17,25 +17,31 @@
                 <button class="fullscreen-arrow fullscreen-arrow-left"><</button>
                 <button class="fullscreen-arrow fullscreen-arrow-right">></button>
                 <div class="fullscreen-carousel">
-                    <div class="fullscreen-card">
+                    <div class="fullscreen-card" data-link="https://whosepaper.com">
                         <div class="fullscreen-card-image">
-                            <img src="/imgs/whosepaper.png" alt="WhosePaper">
+                            <img src="imgs/code/whosepaper.png" alt="WhosePaper" draggable="false">
                         </div>
                         <div class="fullscreen-card-info">
                             <h2>WhosePaper</h2>
                             <p>A news outlet guessing game that challenges players to identify the political bias of different publishers. Built with vanilla JavaScript, this interactive web app helps users understand media literacy by testing their ability to distinguish between news sources.</p>
                         </div>
                     </div>
-                    <div class="fullscreen-card">
+                    <div class="fullscreen-card" data-link="https://guesstherecipe.com">
+                        <div class="fullscreen-card-image">
+                            <img src="imgs/code/guessipe.png" alt="Guess the Recipe" draggable="false">
+                        </div>
                         <div class="fullscreen-card-info">
-                            <h2>Project 2</h2>
-                            <p>Coming soon - another exciting project showcase.</p>
+                            <h2>Guess the Recipe</h2>
+                            <p>A daily recipe guessing game where players identify a dish from its ingredients. A Wordle-style culinary challenge built to test your kitchen knowledge one clue at a time.</p>
                         </div>
                     </div>
-                    <div class="fullscreen-card">
+                    <div class="fullscreen-card" data-link="https://themaneater.com/move-mag-landing-mobile/">
+                        <div class="fullscreen-card-image">
+                            <img src="imgs/code/movemag.png" alt="Move Magazine" draggable="false">
+                        </div>
                         <div class="fullscreen-card-info">
-                            <h2>Project 3</h2>
-                            <p>Coming soon - more work to share.</p>
+                            <h2>Move Magazine</h2>
+                            <p>A mobile landing page for Move, The Maneater's arts and culture publication. Designed and built to showcase the magazine's identity and content on mobile.</p>
                         </div>
                     </div>
                 </div>
@@ -236,21 +242,35 @@
             }, 500);
         });
         
+        // Prevent native browser drag on images
+        carouselWrapper.addEventListener('dragstart', (e) => e.preventDefault());
+
+        // Click to open link (only if not dragging)
+        carouselWrapper.addEventListener('click', (e) => {
+            if (hasDragged) return;
+            const card = e.target.closest('.fullscreen-card');
+            if (card && card.dataset.link) {
+                window.open(card.dataset.link, '_blank');
+            }
+        });
+
         // Drag scrolling with momentum
         let isDown = false;
+        let hasDragged = false;
         let startX, scrollLeft, velocity = 0, lastX = 0, lastTime = Date.now();
         let snapTimeout = null;
-        
+
         carouselWrapper.addEventListener('mousedown', (e) => {
             // Stop any ongoing momentum
             if (momentumInterval) {
                 cancelAnimationFrame(momentumInterval);
                 momentumInterval = null;
             }
-            
+
             clearTimeout(snapTimeout);
-            
+
             isDown = true;
+            hasDragged = false;
             carouselWrapper.style.cursor = 'grabbing';
             startX = e.pageX - carouselWrapper.offsetLeft;
             scrollLeft = carouselWrapper.scrollLeft;
@@ -278,7 +298,9 @@
             e.preventDefault();
             const x = e.pageX - carouselWrapper.offsetLeft;
             const walk = (x - startX) * 1.5;
-            
+
+            if (Math.abs(walk) > 5) hasDragged = true;
+
             carouselWrapper.scrollLeft = scrollLeft - walk;
             
             // Calculate velocity
@@ -301,9 +323,10 @@
                 cancelAnimationFrame(momentumInterval);
                 momentumInterval = null;
             }
-            
+
             clearTimeout(snapTimeout);
-            
+            hasDragged = false;
+
             touchStartX = e.touches[0].pageX;
             touchScrollLeft = carouselWrapper.scrollLeft;
             touchVelocity = 0;
@@ -314,7 +337,9 @@
         carouselWrapper.addEventListener('touchmove', (e) => {
             const x = e.touches[0].pageX;
             const walk = (touchStartX - x);
-            
+
+            if (Math.abs(walk) > 5) hasDragged = true;
+
             carouselWrapper.scrollLeft = touchScrollLeft + walk;
             
             const now = Date.now();

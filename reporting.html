@@ -62,40 +62,8 @@
             }, 500);
         });
 
-        // Card data for each section
-        const cardData = {
-            usnews: [
-                { 
-                    title: 'Accreditation Crisis',
-                    description: 'Examining the breakdown of higher education oversight',
-                    image: 'imgs/articles/accreditation.jpg',
-                    link: 'https://www.usnews.com/education/best-graduate-schools/articles/why-college-accreditation-matters'
-                },
-                { 
-                    title: 'First-Gen Students',
-                    description: 'Challenges and triumphs of first-gen college students',
-                    image: 'imgs/articles/first-gen.png',
-                    link: 'https://www.usnews.com/education/best-colleges/articles/what-to-know-as-a-first-generation-college-student'
-                },
-                { 
-                    title: 'Legacy Admissions',
-                    description: 'The debate over inherited privilege in college admissions',
-                    image: 'imgs/articles/legacy-admissions.png',
-                    link: 'https://www.usnews.com/higher-education/articles/legacy-admissions-what-it-is-and-why-colleges-are-reconsidering-it'
-                }
-            ],
-            euractiv: [
-                { title: 'Euractiv Card 1' },
-                { title: 'Euractiv Card 2' },
-                { title: 'Euractiv Card 3' }
-            ],
-            missourian: [
-                { title: 'Missourian Card 1' },
-                { title: 'Missourian Card 2' },
-                { title: 'Missourian Card 3' }
-            ]
-        };
-
+        // Card data loaded from JSON
+        let cardData = {};
         let currentSection = 'usnews';
         let isTransitioning = false;
         let hasDragged = false;
@@ -113,6 +81,23 @@
         let momentumInterval = null;
         let isArrowNavigating = false;
         
+        // Equalize card heights on mobile so all tiles match the tallest card
+        function equalizeCardHeights() {
+            if (window.innerWidth > 500) return;
+            const cards = section.querySelectorAll('.content-card');
+            // Reset so we can measure natural heights
+            cards.forEach(card => card.style.height = '');
+            let maxHeight = 0;
+            cards.forEach(card => {
+                maxHeight = Math.max(maxHeight, card.offsetHeight);
+            });
+            if (maxHeight > 0) {
+                cards.forEach(card => card.style.height = maxHeight + 'px');
+            }
+        }
+
+        window.addEventListener('resize', equalizeCardHeights);
+
         // Helper functions
         function getCardWidth() {
             const card = section.querySelector('.content-card');
@@ -158,9 +143,6 @@
             });
         }
         
-        // Initialize indicators for first section
-        createIndicators(cardData[currentSection].length);
-        
         // Function to populate carousel with cards
         function populateCarousel(sectionName, fadeIn = false) {
             if (isTransitioning) return;
@@ -181,12 +163,15 @@
                         cards.forEach(card => {
                             const cardEl = document.createElement('div');
                             cardEl.className = 'content-card';
-                            
+                            cardEl.draggable = false;
+
                             if (card.image) {
-                                cardEl.style.backgroundImage = `url('${card.image}')`;
-                                cardEl.style.backgroundSize = 'cover';
-                                cardEl.style.backgroundPosition = 'center';
-                                
+                                const imageEl = document.createElement('div');
+                                imageEl.className = 'card-image';
+                                imageEl.style.backgroundImage = `url('${card.image}')`;
+                                imageEl.draggable = false;
+                                cardEl.appendChild(imageEl);
+
                                 // Make card clickable if link exists
                                 if (card.link) {
                                     cardEl.style.cursor = 'pointer';
@@ -197,26 +182,26 @@
                                         }
                                     });
                                 }
-                                
+
                                 // Create info panel
                                 const infoPanel = document.createElement('div');
                                 infoPanel.className = 'card-info-panel';
-                                
+
                                 const titleEl = document.createElement('h3');
                                 titleEl.className = 'card-title';
                                 titleEl.textContent = card.title;
-                                
+
                                 const descEl = document.createElement('p');
                                 descEl.className = 'card-description';
                                 descEl.textContent = card.description;
-                                
+
                                 infoPanel.appendChild(titleEl);
                                 infoPanel.appendChild(descEl);
                                 cardEl.appendChild(infoPanel);
                             } else {
                                 cardEl.textContent = card.title;
                             }
-                            
+
                             section.appendChild(cardEl);
                         });
                     }
@@ -231,6 +216,7 @@
                     
                     // Fade in
                     section.style.opacity = '1';
+                    equalizeCardHeights();
                     isTransitioning = false;
                 }, 250);
             } else {
@@ -242,12 +228,13 @@
                     cards.forEach(card => {
                         const cardEl = document.createElement('div');
                         cardEl.className = 'content-card';
-                        
+
                         if (card.image) {
-                            cardEl.style.backgroundImage = `url('${card.image}')`;
-                            cardEl.style.backgroundSize = 'cover';
-                            cardEl.style.backgroundPosition = 'center';
-                            
+                            const imageEl = document.createElement('div');
+                            imageEl.className = 'card-image';
+                            imageEl.style.backgroundImage = `url('${card.image}')`;
+                            cardEl.appendChild(imageEl);
+
                             if (card.link) {
                                 cardEl.style.cursor = 'pointer';
                                 cardEl.addEventListener('click', (e) => {
@@ -256,25 +243,25 @@
                                     }
                                 });
                             }
-                            
+
                             const infoPanel = document.createElement('div');
                             infoPanel.className = 'card-info-panel';
-                            
+
                             const titleEl = document.createElement('h3');
                             titleEl.className = 'card-title';
                             titleEl.textContent = card.title;
-                            
+
                             const descEl = document.createElement('p');
                             descEl.className = 'card-description';
                             descEl.textContent = card.description;
-                            
+
                             infoPanel.appendChild(titleEl);
                             infoPanel.appendChild(descEl);
                             cardEl.appendChild(infoPanel);
                         } else {
                             cardEl.textContent = card.title;
                         }
-                        
+
                         section.appendChild(cardEl);
                     });
                 }
@@ -284,6 +271,7 @@
                     const cardWidth = getCardWidth();
                     const gap = getGap();
                     section.scrollLeft = cards.length * 2 * (cardWidth + gap);
+                    equalizeCardHeights();
                 }, 0);
             }
         }
@@ -303,8 +291,16 @@
             });
         });
         
-        // Initialize with first section
-        populateCarousel(currentSection);
+        // Load articles from JSON then initialize
+        fetch('/data/articles.json')
+            .then(res => res.json())
+            .then(data => {
+                cardData = data;
+                createIndicators(cardData[currentSection].length);
+                populateCarousel(currentSection);
+                setTimeout(() => setupIndicatorClicks(), 100);
+            })
+            .catch(err => console.error('Failed to load articles:', err));
         
         // Infinite loop logic - check and reposition when scrolling
         section.addEventListener('scroll', () => {
@@ -396,6 +392,9 @@
             }, 500);
         });
         
+        // Prevent native browser drag on any element inside the carousel
+        section.addEventListener('dragstart', (e) => e.preventDefault());
+
         // Drag scrolling with momentum
         let startX, scrollLeft, velocity = 0, lastX = 0, lastTime = Date.now();
         
@@ -551,8 +550,6 @@
             });
         }
         
-        // Setup indicator clicks after initial population
-        setTimeout(() => setupIndicatorClicks(), 100);
       });
     </script>
 </body>
