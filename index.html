@@ -7,6 +7,7 @@
   <title>Shane LaGesse</title>
 </head>
 <body>
+  <canvas id="rain-canvas"></canvas>
   <div id="index">
     <nav id="header">
         <h1 id="index-header">Shane LaGesse</h1>
@@ -26,6 +27,44 @@
         </div>
     </div>
   </div>
+
+  <script>
+    // Digital rain
+    const canvas = document.getElementById('rain-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const fontSize = 16;
+    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF';
+    let columns = Math.floor(canvas.width / fontSize);
+    let drops = Array.from({ length: columns }, () => Math.floor(Math.random() * canvas.height / fontSize));
+
+    function drawRain() {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'lightgreen';
+      ctx.font = fontSize + 'px monospace';
+
+      columns = Math.floor(canvas.width / fontSize);
+      if (drops.length < columns) drops.push(...Array(columns - drops.length).fill(1));
+
+      for (let i = 0; i < columns; i++) {
+        const char = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+
+    setInterval(drawRain, 50);
+  </script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {

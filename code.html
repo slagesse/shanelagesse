@@ -14,8 +14,6 @@
         </nav>
         <div id="content" class="fade-out">
             <div class="fullscreen-carousel-container">
-                <button class="fullscreen-arrow fullscreen-arrow-left"><</button>
-                <button class="fullscreen-arrow fullscreen-arrow-right">></button>
                 <div class="fullscreen-carousel">
                     <div class="fullscreen-card" data-link="https://whosepaper.com">
                         <div class="fullscreen-card-image">
@@ -46,8 +44,12 @@
                     </div>
                 </div>
             </div>
-            <div class="carousel-indicators">
-                <!-- Indicators will be populated by JavaScript -->
+            <div class="carousel-nav">
+                <button class="fullscreen-arrow fullscreen-arrow-left"><</button>
+                <div class="carousel-indicators">
+                    <!-- Indicators will be populated by JavaScript -->
+                </div>
+                <button class="fullscreen-arrow fullscreen-arrow-right">></button>
             </div>
         </div>
     </div>
@@ -140,16 +142,9 @@
             return carouselWrapper.offsetWidth;
         }
         
-        function updateIndicators() {
-            const cardWidth = getCardWidth();
-            const scrollLeft = carouselWrapper.scrollLeft;
-            const centerPosition = scrollLeft + (carouselWrapper.clientWidth / 2);
-            const currentCardIndex = Math.round(centerPosition / cardWidth - 1);
-            const actualIndex = currentCardIndex % numCards;
-            
-            indicators.forEach((indicator, i) => {
-                indicator.classList.toggle('active', i === actualIndex);
-            });
+        function setIndicator(rawIndex) {
+            const i = ((rawIndex % numCards) + numCards) % numCards;
+            indicators.forEach((ind, j) => ind.classList.toggle('active', j === i));
         }
         
         // Set initial scroll position to middle copy
@@ -173,7 +168,7 @@
                 carouselWrapper.scrollLeft = scrollLeft + (maxScrollForSet * 2);
             }
             
-            updateIndicators();
+            // indicators updated by setIndicator, not scroll position
             
             // Clear any existing snap timeout
             clearTimeout(snapTimeout);
@@ -189,12 +184,13 @@
         // Snap to center function
         function snapToCenter() {
             if (isAnimating || isDown || momentumInterval) return;
-            
+
             const cardWidth = getCardWidth();
             const scrollLeft = carouselWrapper.scrollLeft;
             const cardIndex = Math.round(scrollLeft / cardWidth);
             const targetScroll = cardIndex * cardWidth;
-            
+
+            setIndicator(cardIndex);
             carouselWrapper.scrollTo({
                 left: targetScroll,
                 behavior: 'smooth'
@@ -206,40 +202,32 @@
         
         leftArrow.addEventListener('click', () => {
             if (isAnimating) return;
-            
+
             isArrowNavigating = true;
             const cardWidth = getCardWidth();
             const scrollLeft = carouselWrapper.scrollLeft;
             const currentCardIndex = Math.round(scrollLeft / cardWidth);
             const targetScroll = (currentCardIndex - 1) * cardWidth;
-            
-            carouselWrapper.scrollTo({
-                left: targetScroll,
-                behavior: 'smooth'
-            });
-            
-            setTimeout(() => {
-                isArrowNavigating = false;
-            }, 500);
+
+            setIndicator(currentCardIndex - 1);
+            carouselWrapper.scrollTo({ left: targetScroll, behavior: 'smooth' });
+
+            setTimeout(() => { isArrowNavigating = false; }, 500);
         });
-        
+
         rightArrow.addEventListener('click', () => {
             if (isAnimating) return;
-            
+
             isArrowNavigating = true;
             const cardWidth = getCardWidth();
             const scrollLeft = carouselWrapper.scrollLeft;
             const currentCardIndex = Math.round(scrollLeft / cardWidth);
             const targetScroll = (currentCardIndex + 1) * cardWidth;
-            
-            carouselWrapper.scrollTo({
-                left: targetScroll,
-                behavior: 'smooth'
-            });
-            
-            setTimeout(() => {
-                isArrowNavigating = false;
-            }, 500);
+
+            setIndicator(currentCardIndex + 1);
+            carouselWrapper.scrollTo({ left: targetScroll, behavior: 'smooth' });
+
+            setTimeout(() => { isArrowNavigating = false; }, 500);
         });
         
         // Prevent native browser drag on images
@@ -396,6 +384,7 @@
                 let cardDiff = targetIndex - currentActualIndex;
                 const targetScroll = (currentCardIndex + cardDiff) * cardWidth;
                 
+                setIndicator(currentCardIndex + cardDiff);
                 carouselWrapper.scrollTo({
                     left: targetScroll,
                     behavior: 'smooth'
