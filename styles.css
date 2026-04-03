@@ -135,11 +135,13 @@ h1 {
 }
 
 .section-subhead {
-    font-size: 2rem;
+    font-size: 1rem;
     font-weight: lighter;
-    margin-left: 2rem;
-    margin-top: 2rem;
-    margin-bottom: 0.5rem;
+    font-style: italic;
+    text-align: center;
+    margin: 0.5rem auto;
+    max-width: 700px;
+    transition: opacity 0.25s ease;
 }
 
 .section-buttons {
@@ -183,6 +185,8 @@ h1 {
     left: 50%;
     transform: translateX(-50%);
     margin: 1rem 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .content-section {
@@ -368,8 +372,21 @@ h1 {
 
     #code-header {
         padding-top: 5rem;
-    
+
         margin-left: 2rem;
+    }
+
+    .content-section {
+        order: 1;
+    }
+
+    .carousel-nav {
+        order: 2;
+    }
+
+    #section-subhead {
+        order: 3;
+        padding: 0.75rem 1.5rem;
     }
     
 }
@@ -480,7 +497,7 @@ h1 {
 .fullscreen-card-image img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
 }
 
 .fullscreen-card-info {
@@ -576,13 +593,13 @@ h1 {
     position: fixed;
     top: 2rem;
     right: 2rem;
-    
+
     width: 60px;
     height: 60px;
-    
+
     background-color: white;
     border: none;
-    border-radius: 50%;
+    border-radius: 0;
     
     font-size: 3rem;
     line-height: 1;
@@ -599,6 +616,20 @@ h1 {
 
 .close-viewer:hover {
     background-color: lightgreen;
+}
+
+#viewer-prev {
+    position: fixed;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+#viewer-next {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 @media (max-width: 768px) {

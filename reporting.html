@@ -23,6 +23,7 @@
                 <div class="content-section">
                     <!-- Cards will be populated by JavaScript -->
                 </div>
+                <p id="section-subhead" class="section-subhead"></p>
                 <div class="carousel-nav">
                     <button class="carousel-arrow-left"><</button>
                     <div class="carousel-indicators">
@@ -63,6 +64,22 @@
                 window.location.href = href;
             }, 500);
         });
+
+        const sectionSubheads = {
+            euractiv: 'Euractiv covers EU activity from Brussels. I reported on Brussels and EU politics, coded scrapers and Slack bots, and created feature graphics and data visualizations for desks across the newsroom.',
+            usnews: 'At U.S. News & World Report, I produced weekly enterprise pieces on higher education with a national scope and focus on evergreen writing and SEO optimization.',
+            missourian: 'At the Missourian, I covered the 2024 presidential election and the state legislature in Jefferson City during the following session.'
+        };
+
+        const subheadEl = document.getElementById('section-subhead');
+
+        function updateSubhead(section) {
+            subheadEl.style.opacity = '0';
+            setTimeout(() => {
+                subheadEl.textContent = sectionSubheads[section] || '';
+                subheadEl.style.opacity = '1';
+            }, 250);
+        }
 
         // Card data loaded from JSON
         let cardData = {};
@@ -150,8 +167,8 @@
                     // Clear and rebuild
                     section.innerHTML = '';
                     
-                    // Create 5 copies for infinite loop
-                    for (let i = 0; i < 5; i++) {
+                    // Create 9 copies for infinite loop
+                    for (let i = 0; i < 9; i++) {
                         cards.forEach(card => {
                             const cardEl = document.createElement('div');
                             cardEl.className = 'content-card';
@@ -201,7 +218,7 @@
                     // Reset scroll position to middle copy
                     const cardWidth = getCardWidth();
                     const gap = getGap();
-                    section.scrollLeft = cards.length * 2 * (cardWidth + gap);
+                    section.scrollLeft = cards.length * 4 * (cardWidth + gap);
                     
                     // Recreate indicators for new section
                     createIndicators(cards.length);
@@ -215,8 +232,8 @@
                 // Initial load without fade
                 section.innerHTML = '';
                 
-                // Create 5 copies for infinite loop
-                for (let i = 0; i < 5; i++) {
+                // Create 9 copies for infinite loop
+                for (let i = 0; i < 9; i++) {
                     cards.forEach(card => {
                         const cardEl = document.createElement('div');
                         cardEl.className = 'content-card';
@@ -262,7 +279,7 @@
                 setTimeout(() => {
                     const cardWidth = getCardWidth();
                     const gap = getGap();
-                    section.scrollLeft = cards.length * 2 * (cardWidth + gap);
+                    section.scrollLeft = cards.length * 4 * (cardWidth + gap);
                     equalizeCardHeights();
                 }, 0);
             }
@@ -280,6 +297,7 @@
                 // Update section
                 currentSection = button.dataset.section;
                 populateCarousel(currentSection, true);
+                updateSubhead(currentSection);
             });
         });
         
@@ -290,6 +308,7 @@
                 cardData = data;
                 createIndicators(cardData[currentSection].length);
                 populateCarousel(currentSection);
+                updateSubhead(currentSection);
                 setTimeout(() => setupIndicatorClicks(), 100);
             })
             .catch(err => console.error('Failed to load articles:', err));
@@ -302,13 +321,13 @@
             const scrollLeft = section.scrollLeft;
             const maxScrollForSet = cardsPerSet * (cardWidth + gap);
             
-            // Check if we've scrolled too far right (into 5th copy)
-            if (scrollLeft >= maxScrollForSet * 4) {
-                section.scrollLeft = scrollLeft - (maxScrollForSet * 2);
+            // Check if we've scrolled too far right (into last 2 copies)
+            if (scrollLeft >= maxScrollForSet * 6) {
+                section.scrollLeft = scrollLeft - (maxScrollForSet * 3);
             }
-            // Check if we've scrolled too far left (into 1st copy)
-            else if (scrollLeft <= maxScrollForSet) {
-                section.scrollLeft = scrollLeft + (maxScrollForSet * 2);
+            // Check if we've scrolled too far left (into first 2 copies)
+            else if (scrollLeft <= maxScrollForSet * 2) {
+                section.scrollLeft = scrollLeft + (maxScrollForSet * 3);
             }
             
             // indicators updated by setIndicator, not scroll position
