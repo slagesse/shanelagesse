@@ -189,6 +189,21 @@ h1 {
     flex-direction: column;
 }
 
+
+#wave-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.content-section, .carousel-nav, #section-subhead {
+    position: relative;
+    z-index: 1;
+}
+
 .content-section {
     display: flex;
     flex-direction: row;
@@ -655,7 +670,9 @@ h1 {
         padding: 0 1rem;
     }
 
-
+    .section-subhead {
+        padding: 0 1.25rem;
+    }
 }
 
 /* Resume */
