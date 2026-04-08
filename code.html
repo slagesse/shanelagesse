@@ -7,391 +7,265 @@
   <title>Shane LaGesse - Code</title>
 </head>
 <body>
-    <div id="main">
+    <canvas id="binary-canvas"></canvas>
+    <div id="main" style="position:relative; z-index:1;">
         <a href="/" id="back-button" class="fade-out">< home</a>
-        <nav id="main-header">
+        <nav id="main-header" style="text-align:center; margin-left:0;">
             <h1 class="fade-out">code</h1>
         </nav>
         <div id="content" class="fade-out">
-            <div class="fullscreen-carousel-container">
-                <div class="fullscreen-carousel">
-                    <div class="fullscreen-card" data-link="https://whoownstheflavor.com">
-                        <div class="fullscreen-card-image">
-                            <img src="imgs/code/flavor.png" alt="Who Owns the Flavor?" draggable="false">
-                        </div>
-                        <div class="fullscreen-card-info">
-                            <h2>Who Owns the Flavor?</h2>
-                            <p>The interactive web home for a reporting project uncovering the history and ownership of cultural flavors along the Mississippi.</p>
-                        </div>
+            <div class="file-explorer">
+                <div class="file-explorer-titlebar">
+                    <div class="file-explorer-dots">
+                        <span class="dot dot-red"></span>
+                        <span class="dot dot-yellow"></span>
+                        <span class="dot dot-green"></span>
                     </div>
-                    <div class="fullscreen-card" data-link="https://whosepaper.com">
-                        <div class="fullscreen-card-image">
-                            <img src="imgs/code/whosepaper.png" alt="WhosePaper" draggable="false">
-                        </div>
-                        <div class="fullscreen-card-info">
-                            <h2>WhosePaper</h2>
-                            <p>A news outlet guessing game that challenges players to identify the political bias of different publishers. Built with vanilla JavaScript, this interactive web app helps users understand media literacy by testing their ability to distinguish between news sources.</p>
-                        </div>
+                    <span class="file-explorer-title">projects</span>
+                </div>
+                <div class="file-explorer-body">
+                    <div class="file-row" data-project="wotf">
+                        <span class="file-icon">&#128196;</span>
+                        <span class="file-name">WOTF.html</span>
+                        <span class="file-kind">HTML Document</span>
                     </div>
-                    <div class="fullscreen-card" data-link="https://guesstherecipe.com">
-                        <div class="fullscreen-card-image">
-                            <img src="imgs/code/guessipe.png" alt="Guess the Recipe" draggable="false">
-                        </div>
-                        <div class="fullscreen-card-info">
-                            <h2>Guess the Recipe</h2>
-                            <p>A daily recipe guessing game where players identify a dish from its ingredients. A Wordle-style culinary challenge built to test your kitchen knowledge one clue at a time.</p>
-                        </div>
+                    <div class="file-row" data-project="guessipe">
+                        <span class="file-icon">&#128196;</span>
+                        <span class="file-name">Guessipe.html</span>
+                        <span class="file-kind">HTML Document</span>
+                    </div>
+                    <div class="file-row" data-project="whosepaper">
+                        <span class="file-icon">&#128196;</span>
+                        <span class="file-name">Whosepaper.html</span>
+                        <span class="file-kind">HTML Document</span>
                     </div>
                 </div>
-            </div>
-            <div class="carousel-nav">
-                <button class="fullscreen-arrow fullscreen-arrow-left"><</button>
-                <div class="carousel-indicators">
-                    <!-- Indicators will be populated by JavaScript -->
-                </div>
-                <button class="fullscreen-arrow fullscreen-arrow-right">></button>
             </div>
         </div>
     </div>
+
+    <!-- Project window modal -->
+    <div id="project-window" class="project-window hidden" style="z-index:1001;">
+        <div class="project-window-titlebar">
+            <div class="file-explorer-dots">
+                <span class="dot dot-red" id="close-window"></span>
+                <span class="dot dot-yellow"></span>
+                <span class="dot dot-green"></span>
+            </div>
+            <span class="project-window-title" id="window-title"></span>
+            <a class="project-window-link" id="window-link" href="#" target="_blank">↗ open</a>
+        </div>
+        <div class="project-window-body">
+            <img id="window-img" src="" alt="" draggable="false">
+            <div class="project-window-info">
+                <h2 id="window-heading"></h2>
+                <p id="window-desc"></p>
+            </div>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-        // Remove fade-out classes after 500ms to create fade-in effect
-        setTimeout(() => {
-          document.querySelectorAll('.fade-out').forEach(el => {
-            el.classList.remove('fade-out');
-          });
-        }, 500);
-        
-        // Back button fade-out animation
-        const backButton = document.getElementById('back-button');
-        backButton.addEventListener('click', (e) => {
-            e.preventDefault();
-            const href = backButton.getAttribute('href');
-            
-            // Fade out everything except back button
-            document.querySelector('h1').classList.add('fade-out');
-            document.getElementById('content').classList.add('fade-out');
-            
-            // Wait for fade, then fade out back button
             setTimeout(() => {
-                backButton.classList.add('fade-out');
-            }, 250);
-            
-            // Navigate after everything has faded
-            setTimeout(() => {
-                window.location.href = href;
+                document.querySelectorAll('.fade-out').forEach(el => el.classList.remove('fade-out'));
             }, 500);
-        });
-        
-        // Fullscreen carousel with momentum and snapping
-        const carouselWrapper = document.querySelector('.fullscreen-carousel-container');
-        const carouselContainer = document.querySelector('.fullscreen-carousel');
-        const originalCards = Array.from(document.querySelectorAll('.fullscreen-card'));
-        const leftArrow = document.querySelector('.fullscreen-arrow-left');
-        const rightArrow = document.querySelector('.fullscreen-arrow-right');
-        const indicatorsContainer = document.querySelector('.carousel-indicators');
-        
-        const numCards = originalCards.length;
-        let isAnimating = false;
-        let momentumInterval = null;
-        
-        // Create indicators
-        originalCards.forEach((card, i) => {
-            const indicator = document.createElement('span');
-            indicator.className = 'indicator';
-            if (i === 0) indicator.classList.add('active');
-            indicatorsContainer.appendChild(indicator);
-        });
-        
-        const indicators = document.querySelectorAll('.indicator');
-        
-        // Convert to horizontal scroll container
-        carouselWrapper.style.overflowX = 'auto';
-        carouselWrapper.style.overflowY = 'hidden';
-        carouselWrapper.style.scrollbarWidth = 'none';
-        carouselWrapper.style.msOverflowStyle = 'none';
-        carouselWrapper.style.cursor = 'grab';
-        
-        // Hide scrollbar
-        const style = document.createElement('style');
-        style.textContent = `
-            .fullscreen-carousel-container::-webkit-scrollbar {
-                display: none;
-            }
-        `;
-        document.head.appendChild(style);
-        
-        carouselContainer.style.display = 'flex';
-        carouselContainer.style.transition = 'none';
-        carouselContainer.style.transform = 'none';
-        
-        // Build carousel with 5x copies for infinite loop
-        carouselContainer.innerHTML = '';
-        for (let i = 0; i < 5; i++) {
-            originalCards.forEach(card => {
-                const clone = card.cloneNode(true);
-                clone.style.minWidth = '100%';
-                clone.style.width = '100%';
-                clone.style.flexShrink = '0';
-                carouselContainer.appendChild(clone);
+
+            const backButton = document.getElementById('back-button');
+            backButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                const href = backButton.getAttribute('href');
+                document.querySelector('h1').classList.add('fade-out');
+                document.getElementById('content').classList.add('fade-out');
+                setTimeout(() => backButton.classList.add('fade-out'), 250);
+                setTimeout(() => window.location.href = href, 500);
             });
-        }
-        
-        // Helper functions
-        function getCardWidth() {
-            return carouselWrapper.offsetWidth;
-        }
-        
-        function setIndicator(rawIndex) {
-            const i = ((rawIndex % numCards) + numCards) % numCards;
-            indicators.forEach((ind, j) => ind.classList.toggle('active', j === i));
-        }
-        
-        // Set initial scroll position to middle copy
-        setTimeout(() => {
-            const cardWidth = getCardWidth();
-            carouselWrapper.scrollLeft = numCards * 2 * cardWidth;
-        }, 0);
-        
-        // Infinite loop logic - check and reposition when scrolling
-        carouselWrapper.addEventListener('scroll', () => {
-            const cardWidth = getCardWidth();
-            const scrollLeft = carouselWrapper.scrollLeft;
-            const maxScrollForSet = numCards * cardWidth;
-            
-            // Check if we've scrolled too far right (into 5th copy)
-            if (scrollLeft >= maxScrollForSet * 4) {
-                carouselWrapper.scrollLeft = scrollLeft - (maxScrollForSet * 2);
-            }
-            // Check if we've scrolled too far left (into 1st copy)
-            else if (scrollLeft <= maxScrollForSet) {
-                carouselWrapper.scrollLeft = scrollLeft + (maxScrollForSet * 2);
-            }
-            
-            // indicators updated by setIndicator, not scroll position
-            
-            // Clear any existing snap timeout
-            clearTimeout(snapTimeout);
-            
-            // Set up snap after scroll stops (for wheel/trackpad scrolling)
-            if (!isDown && !isArrowNavigating && !momentumInterval) {
-                snapTimeout = setTimeout(() => {
-                    snapToCenter();
-                }, 150);
-            }
-        });
-        
-        // Snap to center function
-        function snapToCenter() {
-            if (isAnimating || isDown || momentumInterval) return;
 
-            const cardWidth = getCardWidth();
-            const scrollLeft = carouselWrapper.scrollLeft;
-            const cardIndex = Math.round(scrollLeft / cardWidth);
-            const targetScroll = cardIndex * cardWidth;
-
-            setIndicator(cardIndex);
-            carouselWrapper.scrollTo({
-                left: targetScroll,
-                behavior: 'smooth'
-            });
-        }
-        
-        // Arrow buttons - snap to next/previous card
-        let isArrowNavigating = false;
-        
-        leftArrow.addEventListener('click', () => {
-            if (isAnimating) return;
-
-            isArrowNavigating = true;
-            const cardWidth = getCardWidth();
-            const scrollLeft = carouselWrapper.scrollLeft;
-            const currentCardIndex = Math.round(scrollLeft / cardWidth);
-            const targetScroll = (currentCardIndex - 1) * cardWidth;
-
-            setIndicator(currentCardIndex - 1);
-            carouselWrapper.scrollTo({ left: targetScroll, behavior: 'smooth' });
-
-            setTimeout(() => { isArrowNavigating = false; }, 500);
-        });
-
-        rightArrow.addEventListener('click', () => {
-            if (isAnimating) return;
-
-            isArrowNavigating = true;
-            const cardWidth = getCardWidth();
-            const scrollLeft = carouselWrapper.scrollLeft;
-            const currentCardIndex = Math.round(scrollLeft / cardWidth);
-            const targetScroll = (currentCardIndex + 1) * cardWidth;
-
-            setIndicator(currentCardIndex + 1);
-            carouselWrapper.scrollTo({ left: targetScroll, behavior: 'smooth' });
-
-            setTimeout(() => { isArrowNavigating = false; }, 500);
-        });
-        
-        // Prevent native browser drag on images
-        carouselWrapper.addEventListener('dragstart', (e) => e.preventDefault());
-
-        // Click to open link (only if not dragging)
-        carouselWrapper.addEventListener('click', (e) => {
-            if (hasDragged) return;
-            const card = e.target.closest('.fullscreen-card');
-            if (card && card.dataset.link) {
-                window.open(card.dataset.link, '_blank');
-            }
-        });
-
-        // Drag scrolling with momentum
-        let isDown = false;
-        let hasDragged = false;
-        let startX, scrollLeft, velocity = 0, lastX = 0, lastTime = Date.now();
-        let snapTimeout = null;
-
-        carouselWrapper.addEventListener('mousedown', (e) => {
-            // Stop any ongoing momentum
-            if (momentumInterval) {
-                cancelAnimationFrame(momentumInterval);
-                momentumInterval = null;
-            }
-
-            clearTimeout(snapTimeout);
-
-            isDown = true;
-            hasDragged = false;
-            carouselWrapper.style.cursor = 'grabbing';
-            startX = e.pageX - carouselWrapper.offsetLeft;
-            scrollLeft = carouselWrapper.scrollLeft;
-            velocity = 0;
-            lastX = e.pageX;
-            lastTime = Date.now();
-        });
-        
-        carouselWrapper.addEventListener('mouseleave', () => {
-            if (isDown) {
-                isDown = false;
-                carouselWrapper.style.cursor = 'grab';
-                applyMomentum();
-            }
-        });
-        
-        carouselWrapper.addEventListener('mouseup', () => {
-            isDown = false;
-            carouselWrapper.style.cursor = 'grab';
-            applyMomentum();
-        });
-        
-        carouselWrapper.addEventListener('mousemove', (e) => {
-            if (!isDown) return;
-            e.preventDefault();
-            const x = e.pageX - carouselWrapper.offsetLeft;
-            const walk = (x - startX) * 1.5;
-
-            if (Math.abs(walk) > 5) hasDragged = true;
-
-            carouselWrapper.scrollLeft = scrollLeft - walk;
-            
-            // Calculate velocity
-            const now = Date.now();
-            const dt = now - lastTime;
-            if (dt > 0) {
-                const dx = e.pageX - lastX;
-                velocity = dx / dt;
-            }
-            lastX = e.pageX;
-            lastTime = now;
-        });
-        
-        // Touch events with momentum
-        let touchStartX = 0, touchScrollLeft = 0, touchVelocity = 0, touchLastX = 0, touchLastTime = Date.now();
-        
-        carouselWrapper.addEventListener('touchstart', (e) => {
-            // Stop any ongoing momentum
-            if (momentumInterval) {
-                cancelAnimationFrame(momentumInterval);
-                momentumInterval = null;
-            }
-
-            clearTimeout(snapTimeout);
-            hasDragged = false;
-
-            touchStartX = e.touches[0].pageX;
-            touchScrollLeft = carouselWrapper.scrollLeft;
-            touchVelocity = 0;
-            touchLastX = e.touches[0].pageX;
-            touchLastTime = Date.now();
-        });
-        
-        carouselWrapper.addEventListener('touchmove', (e) => {
-            const x = e.touches[0].pageX;
-            const walk = (touchStartX - x);
-
-            if (Math.abs(walk) > 5) hasDragged = true;
-
-            carouselWrapper.scrollLeft = touchScrollLeft + walk;
-            
-            const now = Date.now();
-            const dt = now - touchLastTime;
-            if (dt > 0) {
-                const dx = x - touchLastX;
-                touchVelocity = dx / dt;
-            }
-            touchLastX = x;
-            touchLastTime = now;
-        });
-        
-        carouselWrapper.addEventListener('touchend', () => {
-            applyMomentum(touchVelocity);
-        });
-        
-        function applyMomentum(vel = velocity) {
-            const absVelocity = Math.abs(vel);
-            
-            // If velocity is low, just snap
-            if (absVelocity < 0.3) {
-                snapTimeout = setTimeout(() => snapToCenter(), 50);
-                return;
-            }
-            
-            // Apply momentum with deceleration
-            let currentVelocity = vel * 15;
-            const deceleration = 0.92;
-            
-            function momentumStep() {
-                if (Math.abs(currentVelocity) > 0.5) {
-                    carouselWrapper.scrollLeft -= currentVelocity;
-                    currentVelocity *= deceleration;
-                    momentumInterval = requestAnimationFrame(momentumStep);
-                } else {
-                    momentumInterval = null;
-                    snapTimeout = setTimeout(() => snapToCenter(), 50);
+            const projects = {
+                wotf: {
+                    title: 'WOTF.html',
+                    heading: 'Who Owns the Flavor?',
+                    desc: 'The interactive web home for a reporting project uncovering the history and ownership of cultural flavors along the Mississippi.',
+                    img: 'imgs/code/flavor.png',
+                    link: 'https://whoownstheflavor.com'
+                },
+                guessipe: {
+                    title: 'Guessipe.html',
+                    heading: 'Guess the Recipe',
+                    desc: 'A daily recipe guessing game where players identify a dish from its ingredients. A Wordle-style culinary challenge built to test your kitchen knowledge one clue at a time.',
+                    img: 'imgs/code/guessipe.png',
+                    link: 'https://guesstherecipe.com'
+                },
+                whosepaper: {
+                    title: 'Whosepaper.html',
+                    heading: 'WhosePaper',
+                    desc: 'A news outlet guessing game that challenges players to identify the political bias of different publishers. Built with vanilla JavaScript, this interactive web app helps users understand media literacy by testing their ability to distinguish between news sources.',
+                    img: 'imgs/code/whosepaper.png',
+                    link: 'https://whosepaper.com'
                 }
+            };
+
+            const projectWindow = document.getElementById('project-window');
+            const windowTitle   = document.getElementById('window-title');
+            const windowHeading = document.getElementById('window-heading');
+            const windowDesc    = document.getElementById('window-desc');
+            const windowImg     = document.getElementById('window-img');
+            const windowLink    = document.getElementById('window-link');
+            function closeWindow() {
+                projectWindow.classList.remove('open');
+                setTimeout(() => projectWindow.classList.add('hidden'), 200);
             }
-            
-            momentumInterval = requestAnimationFrame(momentumStep);
-        }
-        
-        // Indicator clicks
-        indicators.forEach((indicator, targetIndex) => {
-            indicator.addEventListener('click', () => {
-                if (isAnimating) return;
-                
-                const cardWidth = getCardWidth();
-                const scrollLeft = carouselWrapper.scrollLeft;
-                const currentCardIndex = Math.round(scrollLeft / cardWidth);
-                const currentActualIndex = currentCardIndex % numCards;
-                
-                let cardDiff = targetIndex - currentActualIndex;
-                const targetScroll = (currentCardIndex + cardDiff) * cardWidth;
-                
-                setIndicator(currentCardIndex + cardDiff);
-                carouselWrapper.scrollTo({
-                    left: targetScroll,
-                    behavior: 'smooth'
+
+            document.querySelectorAll('.file-row').forEach(row => {
+                row.addEventListener('click', () => {
+                    const p = projects[row.dataset.project];
+                    windowTitle.textContent   = p.title;
+                    windowHeading.textContent = p.heading;
+                    windowDesc.textContent    = p.desc;
+                    windowImg.src             = p.img;
+                    windowImg.alt             = p.heading;
+                    windowLink.href           = p.link;
+                    projectWindow.classList.remove('hidden');
+                    requestAnimationFrame(() => projectWindow.classList.add('open'));
+                });
+            });
+
+            document.querySelectorAll('#project-window .dot').forEach(dot => {
+                dot.style.cursor = 'pointer';
+                dot.addEventListener('click', closeWindow);
+                dot.addEventListener('mousedown', (e) => {
+                    e.currentTarget.style.transform = 'scale(0.75)';
+                });
+                dot.addEventListener('mouseup', (e) => {
+                    e.currentTarget.style.transform = 'scale(1)';
+                });
+                dot.addEventListener('mouseleave', (e) => {
+                    e.currentTarget.style.transform = 'scale(1)';
                 });
             });
         });
-      });
+    </script>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('binary-canvas');
+            const ctx = canvas.getContext('2d');
+            const FONT_SIZE = 20;
+
+            let dpr, W, H, cols, rows, grid;
+
+            function resize() {
+                dpr  = window.devicePixelRatio || 1;
+                W    = window.innerWidth;
+                H    = window.innerHeight;
+                canvas.width  = W * dpr;
+                canvas.height = H * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.font = `${FONT_SIZE}px monospace`;
+
+                cols = Math.ceil(W / FONT_SIZE);
+                rows = Math.ceil(H / FONT_SIZE);
+
+                    // Build grid of static chars
+                grid = Array.from({ length: rows }, () =>
+                    Array.from({ length: cols }, () => Math.random() < 0.5 ? '0' : '1')
+                );
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+
+            // Per-cell glow value 0..1
+            let glows = null;
+            function initGlows() {
+                glows = Array.from({ length: rows }, () => new Float32Array(cols).fill(0));
+            }
+
+            window.addEventListener('resize', () => { resize(); initGlows(); });
+            initGlows();
+
+            // Occasionally flip a random char so the wall feels alive
+            setInterval(() => {
+                if (!grid) return;
+                const r = Math.floor(Math.random() * rows);
+                const c = Math.floor(Math.random() * cols);
+                grid[r][c] = grid[r][c] === '0' ? '1' : '0';
+            }, 80);
+
+            const BASE_ALPHA = 0;
+            const CELL_DELAY = 50;
+            const FADE = 0.0002;    // decay per ms — slow fade
+            const POOL_SIZE = 40;    // constant number of live patches
+
+            // Each patch: { r, c, radius, born, done }
+            let activePatchCount = 0;
+            let rippleQueue = [];
+
+            function spawnPatch(ts) {
+                const pr = Math.floor(Math.random() * rows);
+                const pc = Math.floor(Math.random() * cols);
+                const radius = 3 + Math.floor(Math.random() * 5);
+                const fillDuration = 800 + Math.random() * 600; // random fill window
+                const lifespan = fillDuration + (1 / FADE) * 0.5;
+                activePatchCount++;
+                for (let dr = -radius; dr <= radius; dr++) {
+                    for (let dc = -radius; dc <= radius; dc++) {
+                        const dist = Math.sqrt(dr * dr + dc * dc);
+                        if (dist > radius) continue;
+                        const r2 = pr + dr, c2 = pc + dc;
+                        if (r2 < 0 || r2 >= rows || c2 < 0 || c2 >= cols) continue;
+                        rippleQueue.push({
+                            r: r2, c: c2,
+                            glow: 1 - dist / (radius + 1),
+                            time: ts + Math.random() * fillDuration,
+                            expiry: ts + lifespan,
+                        });
+                    }
+                }
+                // Schedule replenishment when this patch has fully decayed
+                setTimeout(() => { activePatchCount--; }, lifespan);
+            }
+
+            let lastTs = 0;
+            function draw(ts) {
+                const dt = ts - lastTs;
+                lastTs = ts;
+
+                ctx.clearRect(0, 0, W, H);
+
+                // Replenish to keep pool full, staggered so they don't all fire at once
+                while (activePatchCount < POOL_SIZE) {
+                    const delay = (POOL_SIZE - activePatchCount) * 400 * Math.random();
+                    activePatchCount++;
+                    setTimeout(() => { activePatchCount--; spawnPatch(performance.now()); }, delay);
+                }
+
+                // Apply pending ripple events
+                rippleQueue = rippleQueue.filter(e => {
+                    if (ts > e.expiry) return false;
+                    if (ts >= e.time) {
+                        glows[e.r][e.c] = Math.max(glows[e.r][e.c], e.glow);
+                        return false;
+                    }
+                    return true;
+                });
+
+                // Draw and decay
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const g = glows[r][c];
+                        ctx.globalAlpha = BASE_ALPHA + g * (1 - BASE_ALPHA);
+                        ctx.fillStyle = 'lightgreen';
+                        ctx.fillText(grid[r][c], c * FONT_SIZE, (r + 1) * FONT_SIZE);
+                        if (g > 0) glows[r][c] = Math.max(0, g - FADE * dt);
+                    }
+                }
+
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(draw);
+            }
+
+            requestAnimationFrame(draw);
+        }());
     </script>
 </body>
 </html>
