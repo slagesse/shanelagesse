@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+  <title>Shane LaGesse - Data Viz</title>
+  <style>
+    .barchart-container {
+      width: clamp(300px, 80vw, 900px);
+      margin: 2rem auto;
+      font-family: 'Trebuchet MS', Arial, sans-serif;
+    }
+
+    .barchart-body {
+      background-color: white;
+      padding: 1.5rem 1.5rem 1rem;
+    }
+
+    .chart-outer {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .y-axis-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 0.75rem;
+      color: #aaa;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .chart-and-xlabel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .x-axis-title {
+      font-size: 0.75rem;
+      color: #aaa;
+      text-align: center;
+      margin-top: 0.3rem;
+      transition: opacity 0.18s ease;
+    }
+
+    .chart-wrapper {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .bars-with-yaxis {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    .y-axis {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      border-right: 1.5px solid #ddd;
+      padding-right: 0.3rem;
+      width: 28px;
+      flex-shrink: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .y-tick {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-size: 0.75rem;
+      color: #aaa;
+    }
+
+    .bars-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-left: 0.3rem;
+    }
+
+    /* Base bar row — no transition here, applied via state classes */
+    .bar-row {
+      display: flex;
+      align-items: center;
+      max-height: 100px;
+      overflow: hidden;
+      margin-bottom: 1.1rem;
+      opacity: 1;
+    }
+
+    .bar-row:last-child { margin-bottom: 0; }
+
+    /*
+      SELECT: fade opacity first (0.5s), then collapse height (0.6s, delayed 0.5s)
+    */
+    .bar-row.selecting {
+      transition: opacity 0.18s ease 0s,
+                  max-height 0.25s ease 0.18s,
+                  margin-bottom 0.22s ease 0.18s;
+    }
+
+    /*
+      DESELECT: expand height first, then fade opacity in
+    */
+    .bar-row.deselecting {
+      transition: max-height 0.25s ease 0s,
+                  margin-bottom 0.22s ease 0s,
+                  opacity 0.18s ease 0.25s;
+    }
+
+    /* The hidden state applied together with the transition class */
+    .bar-row.hidden-bar {
+      opacity: 0;
+      max-height: 0;
+      margin-bottom: 0;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 48px;
+      background-color: #f0f0f0;
+      border-radius: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0;
+      background-color: lightgreen;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      text-decoration: none;
+      color: black;
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .bar-fill:hover      { background-color: black; color: lightgreen; }
+    .bar-fill.active-bar { background-color: black; color: lightgreen; }
+
+    .bar-label-text {
+      display: inline-block;
+      transition: transform 0.4s ease;
+    }
+
+    .barchart-x-axis {
+      display: flex;
+      margin-left: calc(28px + 0.6rem);
+      border-top: 1.5px solid #ddd;
+      padding-top: 0.3rem;
+      margin-top: 0.25rem;
+      transition: opacity 0.18s ease;
+    }
+
+    .x-tick {
+      flex: 1;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #aaa;
+    }
+
+    .x-tick:first-child { text-align: left; }
+    .x-tick:last-child  { text-align: right; }
+
+    /* Axes fade out on select */
+    .axes-faded .y-axis,
+    .axes-faded .barchart-x-axis,
+    .axes-faded .x-axis-title,
+    .axes-faded .y-axis-title {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Content area */
+    .bar-content {
+      position: absolute;
+      top: calc(48px + 1.1rem);
+      left: calc(28px + 0.6rem); /* align with bars-area */
+      right: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .bar-content.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .bar-content-inner {
+      padding: 1.5rem 0 0;
+      display: flex;
+      flex-direction: row;
+      gap: 2rem;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .bar-content-images {
+      position: relative;
+      width: clamp(220px, 26vw, 370px);
+      height: clamp(320px, 43vw, 510px);
+      flex-shrink: 0;
+    }
+
+    .bar-content-img {
+      width: clamp(200px, 24vw, 350px);
+      aspect-ratio: 16/9;
+      background-color: #e8e8e8;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+
+    .bar-content-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Single image — normal flow */
+    .bar-content-img:only-child {
+      position: relative;
+    }
+
+    /* Two images: stacked with small horizontal offset, large vertical offset */
+    .bar-content-img:first-child:not(:only-child) {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .bar-content-img:last-child:not(:only-child) {
+      position: absolute;
+      top: clamp(108px, 14.5vw, 172px);
+      left: 0;
+      z-index: 2;
+    }
+
+    .bar-content-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .bar-content-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin: 0;
+      color: black;
+    }
+
+    .bar-content-desc {
+      font-size: 0.95rem;
+      color: #444;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .bar-content-link {
+      font-size: 0.95rem;
+      color: black;
+      text-decoration: none;
+      width: max-content;
+      padding: 0.3rem 0.6rem;
+      border: 1.5px solid black;
+      margin-top: 0.25rem;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .bar-content-link:hover {
+      background-color: lightgreen;
+      border-color: lightgreen;
+    }
+
+    @media (max-width: 500px) {
+      .bar-content-inner {
+        flex-direction: column-reverse;
+        gap: 1.25rem;
+        align-items: flex-start;
+      }
+
+      .bar-content-images {
+        width: clamp(160px, 52vw, 240px);
+        height: clamp(260px, 82vw, 380px);
+      }
+
+      .bar-content-img {
+        width: clamp(150px, 48vw, 220px);
+      }
+
+      /* Center label text in full-width bar on mobile via CSS instead of JS transform */
+      .bar-fill.active-bar {
+        justify-content: center;
+        padding-left: 0;
+      }
+
+      .bar-fill.active-bar .bar-label-text {
+        transform: none !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .barchart-container { width: auto; margin: 1rem; }
+      .barchart-body { padding: 1rem 0.75rem 0.75rem; }
+      .bar-track { height: 40px; }
+      .bar-fill  { font-size: 0.85rem; }
+    }
+
+    @media (min-width: 1700px) {
+      .barchart-container { width: clamp(700px, 70vw, 1200px); }
+      .bar-track { height: 60px; }
+      .bar-fill  { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="main" style="position:relative; z-index:1;">
+    <a href="/" id="back-button" class="fade-out">< home</a>
+    <nav id="main-header" style="text-align:center; margin-left:0;">
+      <h1 class="fade-out">data viz</h1>
+    </nav>
+    <div id="content" class="fade-out">
+      <div class="barchart-container">
+        <div class="barchart-body">
+          <div class="chart-outer">
+            <div class="y-axis-title">button index</div>
+            <div class="chart-and-xlabel">
+              <div class="chart-wrapper">
+                <div class="bars-with-yaxis">
+                  <div class="y-axis">
+                    <span class="y-tick">4</span>
+                    <span class="y-tick">3</span>
+                    <span class="y-tick">2</span>
+                    <span class="y-tick">1</span>
+                  </div>
+                  <div class="bars-area">
+                    <div class="bar-row">
+                      <div class="bar-track">
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Rappahannock floodplain map</span></a>
+                      </div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-track">
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Live 2022 election results</span></a>
+                      </div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-track">
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Rare earth mineral usage</span></a>
+                      </div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-track">
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Comment section analysis & word cloud</span></a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="barchart-x-axis">
+                  <span class="x-tick">0</span>
+                  <span class="x-tick"></span>
+                  <span class="x-tick"></span>
+                  <span class="x-tick"></span>
+                  <span class="x-tick"></span>
+                </div>
+                <div class="bar-content">
+                  <div class="bar-content-inner">
+                    <div class="bar-content-images"></div>
+                    <div class="bar-content-info">
+                      <h2 class="bar-content-title"></h2>
+                      <p class="bar-content-desc"></p>
+                      <a class="bar-content-link" href="#" target="_blank">↗ view project</a>
+                    </div>
+                  </div>
+                </div>
+              </div><!-- end chart-wrapper -->
+              <div class="x-axis-title">pixel width of button</div>
+            </div><!-- end chart-and-xlabel -->
+          </div><!-- end chart-outer -->
+        </div><!-- end barchart-body -->
+      </div><!-- end barchart-container -->
+    </div><!-- end #content -->
+  </div><!-- end #main -->
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        document.querySelectorAll('.fade-out').forEach(el => el.classList.remove('fade-out'));
+      }, 500);
+
+      // x-axis pixel labels
+      const xTicks = document.querySelectorAll('.x-tick');
+      function updateXTicks() {
+        const track = document.querySelector('.bar-track');
+        if (!track) return;
+        const w = track.offsetWidth;
+        const fractions = [0, 0.25, 0.5, 0.75, 1];
+        xTicks.forEach((tick, i) => {
+          tick.textContent = i === 0 ? '0' : Math.round(w * fractions[i]) + 'px';
+        });
+      }
+      updateXTicks();
+      new ResizeObserver(updateXTicks).observe(document.querySelector('.bar-track'));
+
+      // Animation setup
+      const bars       = Array.from(document.querySelectorAll('.bar-fill'));
+      const barRows    = Array.from(document.querySelectorAll('.bar-row'));
+      const chartOuter = document.querySelector('.chart-outer');
+      const barContent = document.querySelector('.bar-content');
+
+      const projects = {
+        0: {
+          title: 'Rappahannock floodplain map',
+          desc:  'An interactive map of the Rappahannock River floodplain, visualizing flood risk zones and land use along the river corridor.',
+          images: [
+            { src: 'imgs/viz/rapp-map/rappahannock.png', alt: 'Rappahannock floodplain map' },
+          ],
+          link: 'https://rapp-map-app-fc5752ae4641.herokuapp.com/',
+        },
+        1: {
+          title: 'Live 2022 election results',
+          desc:  'Live-updating 2022 midterm election results for Boone County, Missouri, built for the Columbia Missourian.',
+          images: [
+            { src: 'imgs/viz/missourian-scraper/2022.png', alt: '2022 election results' },
+          ],
+          link: 'https://www.columbiamissourian.com/news/elections/2022-boone-county-missouri-election-results/article_b20a1ec0-5fcf-11ed-9551-4ff301e7c930.html',
+        },
+        2: {
+          title: 'Rare earth mineral usage',
+          desc:  'An analysis of global rare earth mineral reserves and usage, examining how supply chains and geopolitical competition shape access to critical materials.',
+          images: [
+            { src: 'imgs/viz/rare-earths/reserves.png', alt: 'Rare earth reserves chart' },
+            { src: 'imgs/viz/rare-earths/jet.png',      alt: 'Rare earth usage visualization' },
+          ],
+          link: 'https://www.euractiv.com/news/how-rare-earths-could-make-or-break-the-eus-defence-ambitions/',
+        },
+        3: {
+          title: 'Fox & CNN comment section visualization',
+          desc:  'A word cloud and sentiment analysis of comment sections from Fox News and CNN articles, revealing partisan language patterns and emotional tone differences.',
+          images: [
+            { src: 'imgs/viz/word-clouds/r-chart.png',  alt: 'Comment sentiment chart' },
+            { src: 'imgs/viz/word-clouds/r-cloud.png',  alt: 'Comment word cloud' },
+          ],
+          link: 'imgs/viz/word-clouds/comment-analysis.html',
+        },
+      };
+
+      function populateContent(i) {
+        const p       = projects[i];
+        const imgsEl  = barContent.querySelector('.bar-content-images');
+        const titleEl = barContent.querySelector('.bar-content-title');
+        const descEl  = barContent.querySelector('.bar-content-desc');
+        const linkEl  = barContent.querySelector('.bar-content-link');
+
+        imgsEl.innerHTML = '';
+        if (p) {
+          p.images.forEach(({ src, alt }) => {
+            const div = document.createElement('div');
+            div.className = 'bar-content-img';
+            const img = document.createElement('img');
+            img.src = src; img.alt = alt;
+            div.appendChild(img);
+            imgsEl.appendChild(div);
+          });
+          titleEl.textContent = p.title;
+          descEl.textContent  = p.desc;
+          linkEl.href         = p.link;
+          linkEl.style.display = '';
+        } else {
+          titleEl.textContent  = bars[i].querySelector('.bar-label-text').textContent;
+          descEl.textContent   = '';
+          linkEl.style.display = 'none';
+        }
+      }
+
+      const amplitude    = 10;
+      const frequency    = 0.2;
+      const growDuration = 800;
+      const stagger      = 120;
+
+      const oscStart     = bars.map(() => null);
+      const isSelected   = bars.map(() => false);
+      const selectStart  = bars.map(() => null);
+      const selectFrom   = bars.map(() => 0);
+      const selectDur    = 400;
+      let selectedIdx    = -1;
+      let busy           = false;
+
+      function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+      function animate(timestamp) {
+        if (!animate.start) animate.start = timestamp;
+        const elapsed = timestamp - animate.start;
+
+        bars.forEach((bar, i) => {
+          if (isSelected[i]) {
+            if (!selectStart[i]) {
+              selectStart[i] = timestamp;
+              selectFrom[i]  = parseFloat(bar.style.width) || 0;
+            }
+            const st = Math.min((timestamp - selectStart[i]) / selectDur, 1);
+            bar.style.width = (selectFrom[i] + (100 - selectFrom[i]) * easeOut(st)) + '%';
+            return;
+          }
+
+          const barElapsed = elapsed - i * stagger;
+          if (barElapsed <= 0) return;
+
+          if (barElapsed < growDuration) {
+            bar.style.width = easeOut(barElapsed / growDuration) * 100 + '%';
+          } else {
+            if (!oscStart[i]) oscStart[i] = timestamp;
+            const t = (timestamp - oscStart[i]) / 1000;
+            const osc = amplitude * 0.5 * (1 - Math.cos(2 * Math.PI * frequency * t));
+            bar.style.width = (100 - osc) + '%';
+          }
+        });
+
+        requestAnimationFrame(animate);
+      }
+      setTimeout(() => requestAnimationFrame(animate), 550);
+
+      // SELECT — step 1: fade chart; step 2 (via CSS delay): button moves up
+      function selectBar(i, bar) {
+        busy = true;
+        selectedIdx = i;
+        isSelected[i] = true;
+        bar.classList.add('active-bar');
+
+        barRows.forEach((row, j) => {
+          if (j !== i) {
+            row.classList.add('selecting', 'hidden-bar');
+          }
+        });
+        chartOuter.classList.add('axes-faded');
+
+        populateContent(i);
+
+        // Slide label to center of track
+        const track = bar.parentElement;
+        const span  = bar.querySelector('.bar-label-text');
+        const tx = (track.offsetWidth / 2) - (span.offsetWidth / 2) - 12; // 12px = 0.75rem padding
+        span.style.transform = `translateX(${tx}px)`;
+
+        // Content appears after both steps finish
+        setTimeout(() => {
+          barContent.classList.add('visible');
+          busy = false;
+        }, 480);
+      }
+
+      // DESELECT — step 1: button moves back; step 2 (via CSS delay): chart fades in
+      function deselectBar(i, bar) {
+        busy = true;
+
+        // Step 1: fade content out
+        barContent.classList.remove('visible');
+
+        // Step 2: after content fades, slide label back and expand rows
+        setTimeout(() => {
+          bar.querySelector('.bar-label-text').style.transform = '';
+
+          barRows.forEach((row, j) => {
+            if (j !== i) {
+              row.classList.remove('selecting');
+              row.classList.add('deselecting');
+              row.classList.remove('hidden-bar');
+            }
+          });
+
+          // Axes fade back in after rows have expanded
+          setTimeout(() => chartOuter.classList.remove('axes-faded'), 260);
+
+          // Full cleanup
+          setTimeout(() => {
+            isSelected[i]  = false;
+            oscStart[i]    = null;
+            selectStart[i] = null;
+            selectedIdx    = -1;
+            bar.classList.remove('active-bar');
+            barRows.forEach(row => row.classList.remove('deselecting', 'selecting', 'hidden-bar'));
+            busy = false;
+          }, 480);
+        }, 320); // wait for content opacity to finish
+      }
+
+      bars.forEach((bar, i) => {
+        bar.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (busy) return;
+          selectedIdx === i ? deselectBar(i, bar) : selectBar(i, bar);
+        });
+      });
+
+      // Back button
+      const backButton = document.getElementById('back-button');
+      backButton.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = backButton.getAttribute('href');
+        document.querySelector('h1').classList.add('fade-out');
+        document.getElementById('content').classList.add('fade-out');
+        setTimeout(() => backButton.classList.add('fade-out'), 250);
+        setTimeout(() => window.location.href = href, 500);
+      });
+    });
+  </script>
+</body>
+</html>

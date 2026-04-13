@@ -42,6 +42,10 @@ app.get('/code', (req, res) => {
   res.sendFile(path.join(__dirname, 'code.html'));
 });
 
+app.get('/dataviz', (req, res) => {
+  res.sendFile(path.join(__dirname, 'dataviz.html'));
+});
+
 app.get('/graphics', (req, res) => {
   res.sendFile(path.join(__dirname, 'graphics.html'));
 });
