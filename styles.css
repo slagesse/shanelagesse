@@ -870,6 +870,7 @@ h1 {
 
 @media (min-width: 1700px) {
     #main {
+        position: relative;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -882,7 +883,11 @@ h1 {
     }
 
     #main-header {
-        padding-top: 8rem;
+        position: absolute;
+        top: 3rem;
+        left: 0;
+        right: 0;
+        padding-top: 0;
         text-align: center;
         margin-left: 0;
     }
