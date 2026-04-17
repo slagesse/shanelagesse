@@ -250,9 +250,19 @@
 
     .bar-content-img:last-child:not(:only-child) {
       position: absolute;
-      top: clamp(108px, 14.5vw, 172px);
+      top: clamp(125px, calc(13.5vw + 12px), 210px);
       left: 0;
       z-index: 2;
+    }
+
+    /* Two-image: tighten container to actual stack height so align-items:center
+       lands the text midpoint exactly between the two images */
+    .bar-content-images:has(.bar-content-img:nth-child(2)) {
+      height: clamp(238px, calc(27vw + 12px), 407px);
+    }
+
+    .bar-content-inner:has(.bar-content-img:nth-child(2)) {
+      align-items: center;
     }
 
     .bar-content-info {
@@ -326,6 +336,14 @@
       .bar-fill  { font-size: 0.85rem; }
     }
 
+    #dot-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
     @media (min-width: 1700px) {
       .barchart-container { width: clamp(700px, 70vw, 1200px); }
       .bar-track { height: 60px; }
@@ -334,6 +352,7 @@
   </style>
 </head>
 <body>
+  <canvas id="dot-canvas"></canvas>
   <div id="main" style="position:relative; z-index:1;">
     <a href="/" id="back-button" class="fade-out">< home</a>
     <nav id="main-header" style="text-align:center; margin-left:0;">
@@ -540,12 +559,17 @@
       }
       setTimeout(() => requestAnimationFrame(animate), 550);
 
+      const chartWrapper = document.querySelector('.chart-wrapper');
+
       // SELECT — step 1: fade chart; step 2 (via CSS delay): button moves up
       function selectBar(i, bar) {
         busy = true;
         selectedIdx = i;
         isSelected[i] = true;
         bar.classList.add('active-bar');
+
+        // Lock height so the chart doesn't shrink as bars collapse
+        chartWrapper.style.minHeight = chartWrapper.offsetHeight + 'px';
 
         barRows.forEach((row, j) => {
           if (j !== i) {
@@ -599,6 +623,8 @@
             selectedIdx    = -1;
             bar.classList.remove('active-bar');
             barRows.forEach(row => row.classList.remove('deselecting', 'selecting', 'hidden-bar'));
+            // Release the height lock now that all bars are back
+            chartWrapper.style.minHeight = '';
             busy = false;
           }, 480);
         }, 320); // wait for content opacity to finish
@@ -623,6 +649,168 @@
         setTimeout(() => window.location.href = href, 500);
       });
     });
+  </script>
+  <script>
+    (function () {
+      const canvas = document.getElementById('dot-canvas');
+      const ctx    = canvas.getContext('2d');
+      let dpr = 1, W = 0, H = 0;
+
+      function resize() {
+        dpr = window.devicePixelRatio || 1;
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width  = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const N              = 10;
+      const LINE_PX_PER_MS = 0.8;
+      const STAGGER_MS     = 40;
+      const DOT_FADE_MS    = 100;
+      const PAUSE_MS       = 1000;
+      const FADE_OUT_MS    = 400;
+      const CLUSTER_R      = 260;
+      const N_GROUPS       = 4;
+      const GROUP_OFFSET   = 900; // ms stagger between groups
+
+      function spawnDots(g) {
+        const chart = document.querySelector('.barchart-container');
+        let minX, maxX, minY, maxY;
+        if (chart) {
+          const b = chart.getBoundingClientRect();
+          minY = Math.max(CLUSTER_R, b.top    - 60);
+          maxY = Math.min(H - CLUSTER_R, b.bottom + 60);
+          // Use the group's fixed side
+          if (g.side === 'left') {
+            minX = CLUSTER_R;
+            maxX = Math.max(CLUSTER_R, b.left - CLUSTER_R * 0.5);
+          } else {
+            minX = Math.min(W - CLUSTER_R, b.right + CLUSTER_R * 0.5);
+            maxX = W - CLUSTER_R;
+          }
+        } else {
+          minX = CLUSTER_R; maxX = W - CLUSTER_R;
+          minY = CLUSTER_R; maxY = H - CLUSTER_R;
+        }
+        const cx = minX + Math.random() * Math.max(0, maxX - minX);
+        const cy = minY + Math.random() * Math.max(0, maxY - minY);
+        const cb = chart ? chart.getBoundingClientRect() : null;
+        function insideChart(x, y) {
+          return cb && x >= cb.left && x <= cb.right && y >= cb.top && y <= cb.bottom;
+        }
+        g.dots = Array.from({ length: N }, () => {
+          let x, y, attempts = 0;
+          do {
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.random() * CLUSTER_R;
+            x = cx + Math.cos(a) * r;
+            y = cy + Math.sin(a) * r;
+          } while (insideChart(x, y) && ++attempts < 50);
+          return { x, y };
+        });
+        g.dotAlpha    = new Array(N).fill(0);
+        g.segs        = Array.from({ length: N - 1 }, (_, i) => ({
+          dist: Math.hypot(g.dots[i+1].x - g.dots[i].x, g.dots[i+1].y - g.dots[i].y),
+          prog: 0,
+        }));
+        g.segIdx      = 0;
+        g.masterAlpha = 1;
+      }
+
+      // Two groups per side, staggered so one is always active on each side
+      // sides: L L R R → offsets spread within each side pair
+      const SIDES = ['left', 'left', 'right', 'right'];
+      const groups = Array.from({ length: N_GROUPS }, (_, i) => {
+        // Within each side pair (0&1 = left, 2&3 = right) stagger by half a cycle
+        const sideIndex = i % 2;
+        const g = { side: SIDES[i], offset: sideIndex * GROUP_OFFSET, phase: 'waiting', phaseT: null };
+        spawnDots(g);
+        return g;
+      });
+
+      function updateGroup(g, ts) {
+        if (g.phaseT === null) g.phaseT = ts;
+        const t = ts - g.phaseT;
+
+        if (g.phase === 'waiting') {
+          if (t >= g.offset) { g.phase = 'dotsin'; g.phaseT = ts; }
+          return;
+        }
+
+        if (g.phase === 'dotsin') {
+          for (let i = 0; i < N; i++)
+            g.dotAlpha[i] = Math.min(1, Math.max(0, (t - i * STAGGER_MS) / DOT_FADE_MS));
+          if (t >= (N - 1) * STAGGER_MS + DOT_FADE_MS) { g.phase = 'connect'; g.phaseT = ts; }
+
+        } else if (g.phase === 'connect') {
+          if (g.segIdx < g.segs.length) {
+            const seg = g.segs[g.segIdx];
+            seg.prog = Math.min(1, (ts - g.phaseT) / Math.max(200, seg.dist / LINE_PX_PER_MS));
+            if (seg.prog >= 1) { g.segIdx++; g.phaseT = ts; }
+          } else {
+            g.phase = 'pause'; g.phaseT = ts;
+          }
+
+        } else if (g.phase === 'pause') {
+          if (t >= PAUSE_MS) { g.phase = 'fadeout'; g.phaseT = ts; }
+
+        } else if (g.phase === 'fadeout') {
+          g.masterAlpha = Math.max(0, 1 - t / FADE_OUT_MS);
+          if (g.masterAlpha <= 0) {
+            spawnDots(g);
+            g.phase  = 'waiting';
+            g.phaseT = ts;
+          }
+        }
+      }
+
+      function drawGroup(g) {
+        if (g.phase === 'waiting') return;
+        ctx.save();
+        ctx.globalAlpha = g.masterAlpha;
+
+        for (let i = 0; i < g.segs.length; i++) {
+          const seg = g.segs[i];
+          if (seg.prog <= 0) continue;
+          ctx.beginPath();
+          ctx.moveTo(g.dots[i].x, g.dots[i].y);
+          ctx.lineTo(
+            g.dots[i].x + (g.dots[i+1].x - g.dots[i].x) * seg.prog,
+            g.dots[i].y + (g.dots[i+1].y - g.dots[i].y) * seg.prog
+          );
+          ctx.strokeStyle = 'rgba(144,238,144,0.7)';
+          ctx.lineWidth   = 2.5;
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < N; i++) {
+          if (g.dotAlpha[i] <= 0) continue;
+          ctx.globalAlpha = g.masterAlpha * g.dotAlpha[i];
+          ctx.beginPath();
+          ctx.arc(g.dots[i].x, g.dots[i].y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(144,238,144,0.9)';
+          ctx.fill();
+          ctx.fillStyle = 'rgba(144,238,144,0.75)';
+          ctx.font      = '11px monospace';
+          ctx.fillText(i + 1, g.dots[i].x + 6, g.dots[i].y - 5);
+        }
+
+        ctx.restore();
+      }
+
+      function draw(ts) {
+        ctx.clearRect(0, 0, W, H);
+        groups.forEach(g => updateGroup(g, ts));
+        groups.forEach(g => drawGroup(g));
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    })();
   </script>
 </body>
 </html>
