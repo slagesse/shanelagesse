@@ -286,6 +286,20 @@
       margin: 0;
     }
 
+    .bar-attribution {
+      font-size: 0.85rem;
+      color: #666;
+      margin: 0;
+      font-style: italic;
+    }
+
+    .bar-attribution a {
+      color: #444;
+      text-decoration: underline;
+    }
+
+    .bar-attribution a:hover { color: lightgreen; }
+
     .bar-content-link {
       font-size: 0.95rem;
       color: black;
@@ -354,11 +368,12 @@
 <body>
   <canvas id="dot-canvas"></canvas>
   <div id="main" style="position:relative; z-index:1;">
-    <a href="/" id="back-button" class="fade-out">< home</a>
-    <nav id="main-header" style="text-align:center; margin-left:0;">
+    <nav id="main-header" style="text-align:center; margin-left:0; position:relative;">
+      <a href="/" id="back-button" class="fade-out" style="position:absolute; left:0; top:50%; transform:translateY(-50%);">< home</a>
       <h1 class="fade-out">data viz</h1>
     </nav>
     <div id="content" class="fade-out">
+      <p style="text-align:center; font-style:italic; font-weight:lighter; font-size:1rem; margin: 0.5rem auto 1.5rem; max-width:700px;">Built with R, Python, JavaScript, Datawrapper, and QGIS.</p>
       <div class="barchart-container">
         <div class="barchart-body">
           <div class="chart-outer">
@@ -451,6 +466,7 @@
         0: {
           title: 'Rappahannock floodplain map',
           desc:  'An interactive map of the Rappahannock River floodplain, visualizing flood risk zones and land use along the river corridor.',
+          attribution: { text: 'Rappahannock News', url: 'https://rappnews.com/' },
           images: [
             { src: 'imgs/viz/rapp-map/rappahannock.png', alt: 'Rappahannock floodplain map' },
           ],
@@ -467,6 +483,7 @@
         2: {
           title: 'Rare earth mineral usage',
           desc:  'An analysis of global rare earth mineral reserves and usage, examining how supply chains and geopolitical competition shape access to critical materials.',
+          attribution: { text: 'Euractiv', url: 'https://www.euractiv.com/news/how-rare-earths-could-make-or-break-the-eus-defence-ambitions/' },
           images: [
             { src: 'imgs/viz/rare-earths/reserves.png', alt: 'Rare earth reserves chart' },
             { src: 'imgs/viz/rare-earths/jet.png',      alt: 'Rare earth usage visualization' },
@@ -474,7 +491,7 @@
           link: 'https://www.euractiv.com/news/how-rare-earths-could-make-or-break-the-eus-defence-ambitions/',
         },
         3: {
-          title: 'Fox & CNN comment section visualization',
+          title: 'Analysis of CNN/Fox Comment Sections',
           desc:  'A word cloud and sentiment analysis of comment sections from Fox News and CNN articles, revealing partisan language patterns and emotional tone differences.',
           images: [
             { src: 'imgs/viz/word-clouds/r-chart.png',  alt: 'Comment sentiment chart' },
@@ -491,6 +508,10 @@
         const descEl  = barContent.querySelector('.bar-content-desc');
         const linkEl  = barContent.querySelector('.bar-content-link');
 
+        // Remove any previous attribution tag
+        const prev = barContent.querySelector('.bar-attribution');
+        if (prev) prev.remove();
+
         imgsEl.innerHTML = '';
         if (p) {
           p.images.forEach(({ src, alt }) => {
@@ -503,6 +524,12 @@
           });
           titleEl.textContent = p.title;
           descEl.textContent  = p.desc;
+          if (p.attribution) {
+            const attr = document.createElement('p');
+            attr.className = 'bar-attribution';
+            attr.innerHTML = `For <a href="${p.attribution.url}" target="_blank" rel="noopener noreferrer">${p.attribution.text}</a>`;
+            descEl.insertAdjacentElement('afterend', attr);
+          }
           linkEl.href         = p.link;
           linkEl.style.display = '';
         } else {
