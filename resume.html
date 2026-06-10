@@ -5,6 +5,161 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="styles.css">
   <title>Shane LaGesse - Resume</title>
+  <style>
+    .resume-wrap {
+      max-width: 960px;
+      margin: 0 auto 4rem;
+      padding: 0 1.5rem;
+      font-family: 'Trebuchet MS', 'Lucida Sans Unicode', Arial, sans-serif;
+    }
+
+    .resume-doc {
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      border: 1px solid #ddd;
+      background: white;
+    }
+
+    .resume-main {
+      padding: 2rem 2rem 2.5rem;
+      border-right: 1px solid #ddd;
+    }
+
+    .resume-sidebar {
+      padding: 1.5rem 1.25rem;
+      background: #f7f7f7;
+    }
+
+    .resume-name {
+      font-size: 2.8rem;
+      font-weight: 300;
+      color: lightgreen;
+      margin: 0 0 1.75rem;
+      line-height: 1.1;
+    }
+
+    .resume-section { margin-bottom: 1.25rem; }
+
+    .resume-section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin: 0 0 0.6rem;
+      padding-bottom: 0.2rem;
+      border-bottom: 1px solid #ccc;
+    }
+
+    .resume-entry { margin-bottom: 0.85rem; }
+
+    .resume-entry-header {
+      font-size: 0.88rem;
+      margin: 0 0 0.2rem;
+    }
+
+    .resume-entry-header a {
+      color: #1a56c4;
+      text-decoration: none;
+    }
+    .resume-entry-header a:hover { color: lightgreen; }
+
+    .resume-entry-body {
+      font-size: 0.84rem;
+      line-height: 1.55;
+      padding-left: 1rem;
+      color: #222;
+      margin: 0;
+    }
+
+    .resume-entry-body + .resume-entry-body { margin-top: 0.25rem; }
+
+    .resume-projects-header {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin: 0 0 0.6rem;
+      padding-bottom: 0.2rem;
+      border-bottom: 1px solid #ccc;
+    }
+
+    .resume-projects-header a {
+      font-weight: 300;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: #1a56c4;
+      text-decoration: none;
+    }
+    .resume-projects-header a:hover { color: lightgreen; }
+
+    .resume-edu-line {
+      font-size: 0.84rem;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .resume-edu-line.indent {
+      padding-left: 1rem;
+      color: #444;
+    }
+
+    /* Sidebar */
+    .sidebar-section { margin-bottom: 1.2rem; }
+
+    .sidebar-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin: 0 0 0.4rem;
+    }
+
+    .sidebar-body {
+      font-size: 0.83rem;
+      line-height: 1.65;
+      color: #222;
+      margin: 0;
+    }
+
+    .sidebar-body a {
+      color: #1a56c4;
+      text-decoration: none;
+    }
+    .sidebar-body a:hover { color: lightgreen; }
+
+    .sidebar-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.83rem;
+      line-height: 1.65;
+      color: #222;
+    }
+
+    .awards-year {
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin: 0.5rem 0 0.15rem;
+    }
+
+    .awards-list {
+      list-style: disc;
+      padding-left: 1.1rem;
+      margin: 0;
+      font-size: 0.81rem;
+      line-height: 1.55;
+      color: #222;
+    }
+
+    @media (max-width: 650px) {
+      .resume-doc {
+        grid-template-columns: 1fr;
+      }
+      .resume-main { border-right: none; border-bottom: 1px solid #ddd; }
+      .resume-name { font-size: 2rem; }
+    }
+  </style>
 </head>
 <body>
     <div id="main">
@@ -13,135 +168,171 @@
             <h1 class="fade-out">resume</h1>
         </nav>
         <div id="content" class="fade-out">
-            <div class="resume-container">
-                <img src="imgs/Shane_LaGesse_Resume2026.png" class="resume-embed" id="resume-thumb" alt="Shane LaGesse Resume">
-                <a href="imgs/Shane_LaGesse_Resume2026.pdf" download class="resume-download">Download</a>
-            </div>
-        </div>
-    </div>
+            <div class="resume-wrap">
+                <div class="resume-doc">
 
-    <div class="fullscreen-viewer" id="resume-viewer">
-        <button class="close-viewer" id="close-resume-viewer">×</button>
-        <img src="imgs/Shane_LaGesse_Resume2026.png" id="resume-viewer-img" alt="Shane LaGesse Resume">
+                    <!-- LEFT: main content -->
+                    <div class="resume-main">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.75rem; gap:1rem;">
+                            <h2 class="resume-name" style="margin:0;">Shane LaGesse</h2>
+                            <a href="imgs/Shane_LaGesse_Resume2026.pdf" download class="resume-download" style="font-size:1rem; padding:0.4rem 1rem; white-space:nowrap; flex-shrink:0;">Download PDF</a>
+                        </div>
+
+                        <!-- Work Experience -->
+                        <div class="resume-section">
+                            <h3 class="resume-section-title">Work Experience</h3>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://www.euractiv.com/authors/shane-lagesse/" target="_blank" rel="noopener noreferrer">Euractiv</a> | May 2025–Aug. 2025</p>
+                                <p class="resume-entry-body"><strong>Reporter/Developer/Design Intern in Brussels.</strong> Reported on EU Commission and Brussels. Produced front-page graphics and in-story data visualizations. Programmed web scrapers &amp; Slack alerts, automated social media posting.</p>
+                            </div>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://www.columbiamissourian.com/users/profile/guest66c0b07d04902a599790a55a/" target="_blank" rel="noopener noreferrer">Missourian Newspaper</a> | Aug. 2022–present</p>
+                                <p class="resume-entry-body"><strong>Developer.</strong> Created Python tools to automate election data gathering. Developed a modular version for reporters to create web scrapers.</p>
+                                <p class="resume-entry-body"><strong>Reporter, State beat + General Assignment.</strong> Cover the Missouri State Senate race and other election topics, as well as regular G.A. shifts.</p>
+                            </div>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://www.usnews.com/topics/author/shane-lagesse" target="_blank" rel="noopener noreferrer">U.S. News &amp; World Report</a> | May 2023–Aug. 2023</p>
+                                <p class="resume-entry-body"><strong>Education Reporting Intern.</strong> Reported and wrote articles on higher education with advice for prospective and current students.</p>
+                            </div>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://www.themaneater.com" target="_blank" rel="noopener noreferrer">Maneater Student Newspaper</a> | Aug. 2022–May 2024</p>
+                                <p class="resume-entry-body"><strong>Digital Production Editor/News Reporter.</strong> Redesigned the Maneater website, set up digital advertising as a revenue stream, and created an interactive landing page for the magazine. Covered local/campus news.</p>
+                            </div>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://agendawatch.org" target="_blank" rel="noopener noreferrer">Agenda Watch</a>, BigLocalNews, Stanford University | Summer 2023</p>
+                                <p class="resume-entry-body">With Reynolds Journalism Institute, gathered metadata tools.</p>
+                            </div>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://lavidaco.com" target="_blank" rel="noopener noreferrer">LavidaCo Communications</a> | 2020–present</p>
+                                <p class="resume-entry-body"><strong>Designer, developer.</strong> Create books, presentations, graphics, maps and charts. Automate complex data importation with Python.</p>
+                            </div>
+                        </div>
+
+                        <!-- Projects -->
+                        <div class="resume-section">
+                            <h3 class="resume-projects-header">Projects &nbsp;<span style="font-weight:300; font-size:0.82rem; letter-spacing:0.02em; text-transform:none;">See more at <a href="https://shanelagesse.com" target="_blank" rel="noopener noreferrer">shanelagesse.com</a></span></h3>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header">GoLocal | 2022</p>
+                                <p class="resume-entry-body"><strong>First place winner, beginner division, of a 36-hour hackathon.</strong> Developed front and back end of a site for sharing efficient and environmentally friendly local routes. HTML, CSS, JavaScript with Node.js and MySQL.</p>
+                            </div>
+
+                            <div class="resume-entry">
+                                <p class="resume-entry-header"><a href="https://whosepaper-2-286429cd91a9.herokuapp.com/" target="_blank" rel="noopener noreferrer">Whosepaper</a> | 2022</p>
+                                <p class="resume-entry-body"><strong>Developed front and back end</strong> of a game where visitors guess the source of a newspaper article. HTML, CSS and JavaScript with Node.js.</p>
+                            </div>
+                        </div>
+
+                        <!-- Education -->
+                        <div class="resume-section">
+                            <h3 class="resume-section-title">Education</h3>
+                            <p class="resume-edu-line">University of Missouri – Columbia | Honors College | May 2026</p>
+                            <p class="resume-edu-line indent">Bachelor of Journalism; Computer Science, IT and Japanese minors</p>
+                            <p class="resume-edu-line">Université Libre de Bruxelles – Brussels, Belgium | Work/study summer 2025</p>
+                            <p class="resume-edu-line">University of Sophia – Tokyo, Japan | Study abroad spring/summer 2024</p>
+                            <p class="resume-edu-line">Clayton High School | 2022, GPA 4.09. ACT 36.</p>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: sidebar -->
+                    <div class="resume-sidebar">
+
+                        <div class="sidebar-section">
+                            <h3 class="sidebar-title">Contact</h3>
+                            <p class="sidebar-body">
+                                <a href="mailto:shanelagesse@gmail.com">shanelagesse@gmail.com</a><br>
+                                (314) 728-0091<br>
+                                Columbia, Missouri
+                            </p>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3 class="sidebar-title">Website</h3>
+                            <p class="sidebar-body"><a href="https://shanelagesse.com" target="_blank" rel="noopener noreferrer">shanelagesse.com</a></p>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3 class="sidebar-title">Skills</h3>
+                            <ul class="sidebar-list">
+                                <li>Full-stack web development</li>
+                                <li>Graphic design</li>
+                                <li>Data visualization</li>
+                                <li>Data-driven reporting</li>
+                                <li>Writing and editing</li>
+                                <li>Team management</li>
+                            </ul>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3 class="sidebar-title">Technologies</h3>
+                            <ul class="sidebar-list">
+                                <li>HTML/CSS</li>
+                                <li>Angular &amp; React</li>
+                                <li>JavaScript &amp; Node.js</li>
+                                <li>R (Data analysis)</li>
+                                <li>SQL</li>
+                                <li>Python</li>
+                                <li>Adobe Photoshop, Indesign</li>
+                            </ul>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3 class="sidebar-title">Languages</h3>
+                            <p class="sidebar-body">Conversational Japanese and French</p>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3 class="sidebar-title">Honors &amp; Awards</h3>
+                            <p class="awards-year">2023</p>
+                            <ul class="awards-list">
+                                <li>Fourth Place, overall, among 100+ teams in TigerHacks coding contest</li>
+                            </ul>
+                            <p class="awards-year">2022</p>
+                            <ul class="awards-list">
+                                <li>First Place, TigerHacks, beginner division</li>
+                                <li>Walter Williams Scholar, M.U. Journalism School</li>
+                                <li>Missouri Boys State</li>
+                            </ul>
+                            <p class="awards-year">2021</p>
+                            <ul class="awards-list">
+                                <li>Mayor's Award, Mayor's Youth Advisory Council</li>
+                            </ul>
+                            <p class="awards-year">2019</p>
+                            <ul class="awards-list">
+                                <li>Sports Story of the Year: National Scholastic Press Association</li>
+                                <li>Eagle Scout</li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div><!-- end resume-doc -->
+            </div><!-- end resume-wrap -->
+        </div>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-        // Remove fade-out classes after 500ms to create fade-in effect
         setTimeout(() => {
           document.querySelectorAll('.fade-out').forEach(el => {
             el.classList.remove('fade-out');
           });
         }, 500);
-        
-        // Back button fade-out animation
+
         const backButton = document.getElementById('back-button');
         backButton.addEventListener('click', (e) => {
             e.preventDefault();
             const href = backButton.getAttribute('href');
-            
-            // Fade out everything except back button
             document.querySelector('h1').classList.add('fade-out');
             document.getElementById('content').classList.add('fade-out');
-            
-            // Wait for fade, then fade out back button
-            setTimeout(() => {
-                backButton.classList.add('fade-out');
-            }, 250);
-            
-            // Navigate after everything has faded
-            setTimeout(() => {
-                window.location.href = href;
-            }, 500);
+            setTimeout(() => { backButton.classList.add('fade-out'); }, 250);
+            setTimeout(() => { window.location.href = href; }, 500);
         });
-
-        // Fullscreen viewer with zoom/pan
-        const thumb = document.getElementById('resume-thumb');
-        const viewer = document.getElementById('resume-viewer');
-        const closeBtn = document.getElementById('close-resume-viewer');
-        const viewerImg = document.getElementById('resume-viewer-img');
-
-        let scale = 1, translateX = 0, translateY = 0;
-        let isDragging = false, dragStartX, dragStartY, dragStartTX, dragStartTY;
-        let initialPinchDist = 0, initialPinchScale = 1;
-
-        function applyTransform() {
-            viewerImg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
-        }
-
-        function openViewer() {
-            scale = 1; translateX = 0; translateY = 0;
-            applyTransform();
-            viewer.classList.add('active');
-        }
-
-        function closeViewer() {
-            viewer.classList.remove('active');
-        }
-
-        thumb.style.cursor = 'zoom-in';
-        thumb.addEventListener('click', openViewer);
-        closeBtn.addEventListener('click', closeViewer);
-
-        viewer.addEventListener('click', (e) => {
-            if (e.target === viewer) closeViewer();
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeViewer();
-        });
-
-        // Scroll to zoom
-        viewer.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const delta = e.deltaY > 0 ? 0.9 : 1.1;
-            scale = Math.max(0.5, Math.min(8, scale * delta));
-            applyTransform();
-        }, { passive: false });
-
-        // Mouse drag to pan
-        viewerImg.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            dragStartX = e.clientX - translateX;
-            dragStartY = e.clientY - translateY;
-            viewerImg.style.cursor = 'grabbing';
-            e.preventDefault();
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            translateX = e.clientX - dragStartX;
-            translateY = e.clientY - dragStartY;
-            applyTransform();
-        });
-
-        window.addEventListener('mouseup', () => {
-            isDragging = false;
-            viewerImg.style.cursor = 'grab';
-        });
-
-        // Pinch to zoom on mobile
-        viewer.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 2) {
-                initialPinchDist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                initialPinchScale = scale;
-            }
-        });
-
-        viewer.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 2) {
-                e.preventDefault();
-                const dist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                scale = Math.max(0.5, Math.min(8, initialPinchScale * (dist / initialPinchDist)));
-                applyTransform();
-            }
-        }, { passive: false });
       });
     </script>
 </body>

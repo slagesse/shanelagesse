@@ -38,6 +38,16 @@
                         <span class="file-name">Whosepaper.html</span>
                         <span class="file-kind">HTML Document</span>
                     </div>
+                    <div class="file-row" data-project="euractiv-assistant">
+                        <span class="file-icon">&#128196;</span>
+                        <span class="file-name">Euractiv-Assistant.js</span>
+                        <span class="file-kind">HTML Document</span>
+                    </div>
+                    <div class="file-row" data-project="butterflies">
+                        <span class="file-icon">&#128196;</span>
+                        <span class="file-name">Butterflies.jsx</span>
+                        <span class="file-kind">JSX File</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -98,6 +108,20 @@
                     desc: 'A news outlet guessing game that challenges players to identify the political bias of different publishers. Built with vanilla JavaScript, this interactive web app helps users understand media literacy by testing their ability to distinguish between news sources.',
                     img: 'imgs/code/whosepaper.png',
                     link: 'https://whosepaper-2-286429cd91a9.herokuapp.com/'
+                },
+                'euractiv-assistant': {
+                    title: 'Euractiv-Assistant.html',
+                    heading: 'Euractiv Assistant',
+                    desc: 'A digital hub for several tools I created for the Euractiv newsroom: scrapers for document uploads, Slack alerts and socials automation.',
+                    img: 'imgs/code/euractiv-assistant.png',
+                    link: null
+                },
+                butterflies: {
+                    title: 'Butterflies.jsx',
+                    heading: 'Butterflies',
+                    desc: 'A web-based platform built with React and Firebase to help people to mourn the loss of their loved ones by releasing digital butterflies that carry condolences. Coming summer 2026!',
+                    img: 'imgs/code/butterflies.png',
+                    link: null
                 }
             };
 
@@ -118,11 +142,22 @@
                     windowTitle.textContent   = p.title;
                     windowHeading.textContent = p.heading;
                     windowDesc.textContent    = p.desc;
-                    windowImg.src             = p.img;
                     windowImg.alt             = p.heading;
-                    windowLink.href           = p.link;
-                    projectWindow.classList.remove('hidden');
-                    requestAnimationFrame(() => projectWindow.classList.add('open'));
+                    windowLink.href           = p.link || '#';
+                    windowLink.style.display  = p.link ? '' : 'none';
+
+                    function openWindow() {
+                        projectWindow.classList.remove('hidden');
+                        requestAnimationFrame(() => projectWindow.classList.add('open'));
+                    }
+
+                    windowImg.onload = openWindow;
+                    windowImg.src = p.img;
+                    // If already cached, onload won't fire — open immediately
+                    if (windowImg.complete) {
+                        windowImg.onload = null;
+                        openWindow();
+                    }
                 });
             });
 

@@ -4,17 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="styles.css">
-  <title>Shane LaGesse - Graphics</title>
+  <title>Shane LaGesse - Design</title>
 </head>
 <body>
     <div id="main" style="height:auto; min-height:100vh;">
         <a href="/" id="back-button" class="fade-out">< home</a>
         <nav id="main-header">
-            <h1 class="fade-out">graphics</h1>
+            <h1 class="fade-out">graphic design</h1>
         </nav>
         <div id="content" class="fade-out">
+            <h2 class="gallery-section-header">graphics</h2>
             <p class="section-subhead">I made these illustrations for <a href="https://www.euractiv.com/authors/shane-lagesse/" target="_blank" rel="noopener noreferrer" style="color:inherit;">Euractiv</a>. Many of them ran in the Capitals newsletter, and had to be made on a short deadline.</p>
-            <div class="graphics-gallery">
+            <div class="graphics-gallery" id="graphics-gallery">
+                <!-- Images will be populated by JavaScript -->
+            </div>
+            <h2 class="gallery-section-header">media</h2>
+            <p class="section-subhead">This content was used to promote the launch of the Defence Pro newsletter for Euractiv.</p>
+            <div class="graphics-gallery" id="media-gallery">
                 <!-- Images will be populated by JavaScript -->
             </div>
         </div>
@@ -59,25 +65,23 @@
         });
         
         // Gallery setup
-        const gallery = document.querySelector('.graphics-gallery');
         const fullscreenViewer = document.getElementById('fullscreen-viewer');
         const fullscreenImg = fullscreenViewer.querySelector('img');
         const closeBtn = document.querySelector('.close-viewer');
         const prevBtn = document.getElementById('viewer-prev');
         const nextBtn = document.getElementById('viewer-next');
 
-        let images = [];
+        let activeImages = [];
         let currentIndex = 0;
 
         function showImage(index) {
-            currentIndex = (index + images.length) % images.length;
-            fullscreenImg.src = images[currentIndex];
+            currentIndex = (index + activeImages.length) % activeImages.length;
+            fullscreenImg.src = activeImages[currentIndex];
         }
 
-        // Fetch all images from server API
-        async function loadGalleryImages() {
+        async function fetchImages(endpoint) {
             try {
-                const response = await fetch('/api/graphics');
+                const response = await fetch(endpoint);
                 const data = await response.json();
                 return data.images || [];
             } catch (error) {
@@ -86,38 +90,35 @@
             }
         }
 
-        // Load and populate gallery
-        loadGalleryImages().then(imgs => {
-            images = imgs;
-
-            if (images.length === 0) {
-                gallery.innerHTML = '<p style="text-align: center; color: #666; font-size: 1.5rem;">No images found in imgs/graphics/</p>';
-                return;
-            }
-
-            images.forEach((imgSrc, index) => {
+        function populateGallery(galleryEl, imgs) {
+            imgs.forEach((imgSrc, index) => {
                 const imgContainer = document.createElement('div');
                 imgContainer.className = 'gallery-item';
 
                 const img = document.createElement('img');
                 img.src = imgSrc;
-                img.alt = 'Graphics work';
+                img.alt = 'Design work';
 
-                img.onerror = () => {
-                    imgContainer.remove();
-                };
+                img.onerror = () => { imgContainer.remove(); };
 
                 imgContainer.appendChild(img);
-                gallery.appendChild(imgContainer);
+                galleryEl.appendChild(imgContainer);
 
                 imgContainer.addEventListener('click', () => {
+                    activeImages = imgs;
                     currentIndex = index;
                     fullscreenImg.src = imgSrc;
                     fullscreenViewer.classList.add('active');
                     document.body.style.overflow = 'hidden';
                 });
             });
-        });
+        }
+
+        const graphicsGallery = document.getElementById('graphics-gallery');
+        const mediaGallery    = document.getElementById('media-gallery');
+
+        fetchImages('/api/graphics').then(imgs => populateGallery(graphicsGallery, imgs));
+        fetchImages('/api/media').then(imgs => populateGallery(mediaGallery, imgs));
 
         // Arrow buttons
         prevBtn.addEventListener('click', (e) => {

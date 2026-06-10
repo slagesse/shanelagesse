@@ -18,21 +18,40 @@ app.use(express.static(__dirname));
 
 // API endpoint to list graphics images
 app.get('/api/graphics', (req, res) => {
-  const graphicsDir = path.join(__dirname, 'imgs', 'graphics');
-  
+  const graphicsDir = path.join(__dirname, 'imgs', 'graphics', 'graphics');
+
   fs.readdir(graphicsDir, (err, files) => {
     if (err) {
       return res.json({ images: [] });
     }
-    
+
     // Filter for image files only
     const imageFiles = files.filter(file => {
       const ext = path.extname(file).toLowerCase();
       return ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(ext);
     });
-    
+
     // Return full paths
-    const imagePaths = imageFiles.map(file => `imgs/graphics/${file}`);
+    const imagePaths = imageFiles.map(file => `imgs/graphics/graphics/${file}`);
+    res.json({ images: imagePaths });
+  });
+});
+
+// API endpoint to list media images
+app.get('/api/media', (req, res) => {
+  const mediaDir = path.join(__dirname, 'imgs', 'graphics', 'media');
+
+  fs.readdir(mediaDir, (err, files) => {
+    if (err) {
+      return res.json({ images: [] });
+    }
+
+    const imageFiles = files.filter(file => {
+      const ext = path.extname(file).toLowerCase();
+      return ['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(ext);
+    });
+
+    const imagePaths = imageFiles.map(file => `imgs/graphics/media/${file}`);
     res.json({ images: imagePaths });
   });
 });
