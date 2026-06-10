@@ -154,6 +154,24 @@
     .bar-fill:hover      { background-color: black; color: lightgreen; }
     .bar-fill.active-bar { background-color: black; color: lightgreen; }
 
+    .bar-fill::before {
+      content: '✕';
+      color: transparent;
+      font-size: 1.1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      width: 0;
+      overflow: hidden;
+      transition: color 0.2s, width 0.2s, margin-right 0.2s;
+      margin-right: 0;
+    }
+
+    .bar-fill.active-bar::before {
+      color: #e53535;
+      width: 1.1rem;
+      margin-right: 0.5rem;
+    }
+
     .bar-label-text {
       display: inline-block;
       transition: transform 0.4s ease;
@@ -358,6 +376,61 @@
       z-index: 0;
     }
 
+    @media (min-width: 1000px) {
+      .bar-content {
+        left: 50%;
+        right: auto;
+        width: clamp(700px, 86vw, 1300px);
+        transform: translateX(-50%);
+      }
+
+      /* Single-image sizing */
+      .bar-content-images {
+        width: clamp(280px, 32vw, 540px);
+        height: clamp(380px, 52vw, 720px);
+        flex-shrink: 0;
+      }
+
+      .bar-content-img {
+        width: clamp(260px, 30vw, 520px);
+      }
+
+      /* Two-image: flank the text on each side */
+      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) {
+        display: grid;
+        grid-template-columns: 1fr 300px 1fr;
+        align-items: center;
+        gap: 1.5rem;
+      }
+
+      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-images {
+        display: contents;
+      }
+
+      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-img {
+        position: relative;
+        width: 100%;
+        top: auto;
+        left: auto;
+        z-index: auto;
+      }
+
+      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-img:first-child {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-img:last-child {
+        grid-column: 3;
+        grid-row: 1;
+      }
+
+      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-info {
+        grid-column: 2;
+        grid-row: 1;
+      }
+    }
+
     @media (min-width: 1700px) {
       .barchart-container { width: clamp(700px, 70vw, 1200px); }
       .bar-track { height: 60px; }
@@ -390,7 +463,7 @@
                   <div class="bars-area">
                     <div class="bar-row">
                       <div class="bar-track">
-                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Rappahannock floodplain map</span></a>
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Rappahannock News floodplain map</span></a>
                       </div>
                     </div>
                     <div class="bar-row">
@@ -501,9 +574,10 @@
         },
       };
 
+      const imgsEl = barContent.querySelector('.bar-content-images');
+
       function populateContent(i) {
         const p       = projects[i];
-        const imgsEl  = barContent.querySelector('.bar-content-images');
         const titleEl = barContent.querySelector('.bar-content-title');
         const descEl  = barContent.querySelector('.bar-content-desc');
         const linkEl  = barContent.querySelector('.bar-content-link');
