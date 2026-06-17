@@ -629,12 +629,13 @@
         }
       }
 
-      const amplitude    = 10;
+      const amplitude    = 28;
       const frequency    = 0.2;
       const growDuration = 800;
       const stagger      = 120;
 
       const oscStart     = bars.map(() => null);
+      const staggerOrder = bars.map((_, i) => i).sort(() => Math.random() - 0.5);
       const isSelected   = bars.map(() => false);
       const selectStart  = bars.map(() => null);
       const selectFrom   = bars.map(() => 0);
@@ -659,7 +660,7 @@
             return;
           }
 
-          const barElapsed = elapsed - i * stagger;
+          const barElapsed = elapsed - staggerOrder[i] * stagger;
           if (barElapsed <= 0) return;
 
           if (barElapsed < growDuration) {
@@ -929,5 +930,6 @@
       requestAnimationFrame(draw);
     })();
   </script>
+  <div id="site-credit">Website by Shane LaGesse</div>
 </body>
 </html>
