@@ -340,16 +340,34 @@
       .bar-content-inner {
         flex-direction: column-reverse;
         gap: 1.25rem;
-        align-items: flex-start;
+        align-items: center;
       }
 
       .bar-content-images {
-        width: clamp(160px, 52vw, 240px);
-        height: clamp(260px, 82vw, 380px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.25rem;
+        width: 100%;
+        height: auto;
       }
 
       .bar-content-img {
-        width: clamp(150px, 48vw, 220px);
+        width: 100%;
+      }
+
+      /* Undo the desktop stacked/overlapping layout — full-width, in normal
+         flow, separated by the .bar-content-images gap above */
+      .bar-content-img:first-child:not(:only-child),
+      .bar-content-img:last-child:not(:only-child) {
+        position: static;
+        top: auto;
+        left: auto;
+        z-index: auto;
+      }
+
+      .bar-content-images:has(.bar-content-img:nth-child(2)) {
+        height: auto;
       }
 
       /* Center label text in full-width bar on mobile via CSS instead of JS transform */
