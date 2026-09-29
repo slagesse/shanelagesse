@@ -336,7 +336,22 @@
       border-color: lightgreen;
     }
 
-    @media (max-width: 500px) {
+    @media (max-width: 800px) {
+      .barchart-container { width: auto; margin: 0.5rem; }
+      .barchart-body { padding: 1rem 0.5rem 0.75rem; }
+      .bar-track { height: 40px; }
+      .bar-fill  { font-size: 0.85rem; }
+
+      /*
+        Keep the "button index" label + 1-5 axis in their normal spot on
+        the left, but reserve a matching empty strip on the right so the
+        bars themselves land dead-center on screen instead of the whole
+        axis+bars block.
+      */
+      .chart-and-xlabel {
+        padding-right: 53px;
+      }
+
       .bar-content-inner {
         flex-direction: column-reverse;
         gap: 1.25rem;
@@ -378,23 +393,6 @@
 
       .bar-fill.active-bar .bar-label-text {
         transform: none !important;
-      }
-    }
-
-    @media (max-width: 600px) {
-      .barchart-container { width: auto; margin: 0.5rem; }
-      .barchart-body { padding: 1rem 0.5rem 0.75rem; }
-      .bar-track { height: 40px; }
-      .bar-fill  { font-size: 0.85rem; }
-
-      /*
-        Keep the "button index" label + 1-5 axis in their normal spot on
-        the left, but reserve a matching empty strip on the right so the
-        bars themselves land dead-center on screen instead of the whole
-        axis+bars block.
-      */
-      .chart-and-xlabel {
-        padding-right: 53px;
       }
     }
 
