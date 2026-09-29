@@ -31,7 +31,7 @@
       color: #aaa;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.13s ease;
     }
 
     .chart-and-xlabel {
@@ -47,7 +47,7 @@
       color: #aaa;
       text-align: center;
       margin-top: 0.3rem;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.13s ease;
     }
 
     .chart-wrapper {
@@ -70,7 +70,7 @@
       padding-right: 0.3rem;
       width: 28px;
       flex-shrink: 0;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.13s ease;
     }
 
     .y-tick {
@@ -90,11 +90,15 @@
       padding-left: 0.3rem;
     }
 
-    /* Base bar row — no transition here, applied via state classes */
+    /*
+      max-height matches the bar-track's actual height exactly (not a
+      generous guess) so the collapse phase below is visually linear the
+      whole way through instead of having a "dead" stretch at the start.
+    */
     .bar-row {
       display: flex;
       align-items: center;
-      max-height: 100px;
+      max-height: 48px;
       overflow: hidden;
       margin-bottom: 1.1rem;
       opacity: 1;
@@ -102,25 +106,20 @@
 
     .bar-row:last-child { margin-bottom: 0; }
 
-    /*
-      SELECT: fade opacity first (0.5s), then collapse height (0.6s, delayed 0.5s)
-    */
+    /* SELECT: fade out first, then collapse the now-invisible row */
     .bar-row.selecting {
-      transition: opacity 0.18s ease 0s,
-                  max-height 0.25s ease 0.18s,
-                  margin-bottom 0.22s ease 0.18s;
+      transition: opacity 0.13s ease 0s,
+                  max-height 0.17s ease 0.13s,
+                  margin-bottom 0.17s ease 0.13s;
     }
 
-    /*
-      DESELECT: expand height first, then fade opacity in
-    */
+    /* DESELECT: expand the still-invisible row first, then fade it in */
     .bar-row.deselecting {
-      transition: max-height 0.25s ease 0s,
-                  margin-bottom 0.22s ease 0s,
-                  opacity 0.18s ease 0.25s;
+      transition: max-height 0.17s ease 0s,
+                  margin-bottom 0.17s ease 0s,
+                  opacity 0.13s ease 0.17s;
     }
 
-    /* The hidden state applied together with the transition class */
     .bar-row.hidden-bar {
       opacity: 0;
       max-height: 0;
@@ -176,7 +175,7 @@
 
     .bar-label-text {
       display: inline-block;
-      transition: transform 0.4s ease;
+      transition: transform 0.25s ease;
     }
 
     .barchart-x-axis {
@@ -185,7 +184,7 @@
       border-top: 1.5px solid #ddd;
       padding-top: 0.3rem;
       margin-top: 0.25rem;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.22s ease;
     }
 
     .x-tick {
@@ -215,7 +214,7 @@
       right: 0;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.13s ease;
     }
 
     .bar-content.visible {
@@ -223,24 +222,27 @@
       pointer-events: all;
     }
 
+    /*
+      Single stacked layout at every width: text on top, images below,
+      the whole column cinched to a tight, readable measure and centered.
+    */
     .bar-content-inner {
-      padding: 1.5rem 0 0;
+      padding: 1.5rem 0 4rem;
       display: flex;
-      flex-direction: row;
-      gap: 2rem;
-      align-items: flex-start;
-      justify-content: center;
+      flex-direction: column-reverse;
+      gap: 1.5rem;
+      max-width: 480px;
+      margin: 0 auto;
     }
 
     .bar-content-images {
-      position: relative;
-      width: clamp(220px, 26vw, 370px);
-      height: clamp(320px, 43vw, 510px);
-      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
     }
 
     .bar-content-img {
-      width: clamp(200px, 24vw, 350px);
+      width: 100%;
       aspect-ratio: 16/9;
       background-color: #e8e8e8;
       border-radius: 10px;
@@ -255,38 +257,7 @@
       display: block;
     }
 
-    /* Single image — normal flow */
-    .bar-content-img:only-child {
-      position: relative;
-    }
-
-    /* Two images: stacked with small horizontal offset, large vertical offset */
-    .bar-content-img:first-child:not(:only-child) {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 1;
-    }
-
-    .bar-content-img:last-child:not(:only-child) {
-      position: absolute;
-      top: clamp(125px, calc(13.5vw + 12px), 210px);
-      left: 0;
-      z-index: 2;
-    }
-
-    /* Two-image: tighten container to actual stack height so align-items:center
-       lands the text midpoint exactly between the two images */
-    .bar-content-images:has(.bar-content-img:nth-child(2)) {
-      height: clamp(238px, calc(27vw + 12px), 407px);
-    }
-
-    .bar-content-inner:has(.bar-content-img:nth-child(2)) {
-      align-items: center;
-    }
-
     .bar-content-info {
-      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -340,6 +311,7 @@
       .barchart-container { width: auto; margin: 0.5rem; }
       .barchart-body { padding: 1rem 0.5rem 0.75rem; }
       .bar-track { height: 40px; }
+      .bar-row   { max-height: 40px; }
       .bar-fill  { font-size: 0.85rem; }
 
       /*
@@ -350,39 +322,6 @@
       */
       .chart-and-xlabel {
         padding-right: 53px;
-      }
-
-      .bar-content-inner {
-        flex-direction: column-reverse;
-        gap: 1.25rem;
-        align-items: center;
-      }
-
-      .bar-content-images {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 1.25rem;
-        width: 100%;
-        height: auto;
-      }
-
-      .bar-content-img {
-        width: 100%;
-      }
-
-      /* Undo the desktop stacked/overlapping layout — full-width, in normal
-         flow, separated by the .bar-content-images gap above */
-      .bar-content-img:first-child:not(:only-child),
-      .bar-content-img:last-child:not(:only-child) {
-        position: static;
-        top: auto;
-        left: auto;
-        z-index: auto;
-      }
-
-      .bar-content-images:has(.bar-content-img:nth-child(2)) {
-        height: auto;
       }
 
       /* Center label text in full-width bar on mobile via CSS instead of JS transform */
@@ -404,65 +343,23 @@
       z-index: 0;
     }
 
-    @media (min-width: 1000px) {
-      .bar-content {
-        left: 50%;
-        right: auto;
-        width: clamp(700px, 86vw, 1300px);
-        transform: translateX(-50%);
-      }
-
-      /* Single-image sizing */
-      .bar-content-images {
-        width: clamp(280px, 32vw, 540px);
-        height: clamp(380px, 52vw, 720px);
-        flex-shrink: 0;
-      }
-
-      .bar-content-img {
-        width: clamp(260px, 30vw, 520px);
-      }
-
-      /* Two-image: flank the text on each side */
-      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) {
-        display: grid;
-        grid-template-columns: 1fr 300px 1fr;
-        align-items: center;
-        gap: 1.5rem;
-      }
-
-      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-images {
-        display: contents;
-      }
-
-      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-img {
-        position: relative;
-        width: 100%;
-        top: auto;
-        left: auto;
-        z-index: auto;
-      }
-
-      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-img:first-child {
-        grid-column: 1;
-        grid-row: 1;
-      }
-
-      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-img:last-child {
-        grid-column: 3;
-        grid-row: 1;
-      }
-
-      .bar-content-inner:has(.bar-content-images .bar-content-img:nth-child(2)) .bar-content-info {
-        grid-column: 2;
-        grid-row: 1;
-      }
+    /*
+      Collapse the title + subhead while a bar is expanded, so the chart
+      can use the full screen instead of just the space below them. JS
+      drives the actual fade-then-collapse / expand-then-fade cascade
+      (measuring real content height first, and swapping which property
+      transitions when), so only overflow needs to live here.
+    */
+    #main-header,
+    #dataviz-subhead {
+      overflow: hidden;
     }
 
     @media (min-width: 1700px) {
       .barchart-container { width: clamp(700px, 70vw, 1200px); }
       .bar-track { height: 60px; }
       .bar-fill  { font-size: 1.2rem; }
+      .bar-row   { max-height: 60px; }
     }
   </style>
 </head>
@@ -474,7 +371,7 @@
       <h1 class="fade-out">data viz</h1>
     </nav>
     <div id="content" class="fade-out">
-      <p style="text-align:center; font-style:italic; font-weight:lighter; font-size:1rem; margin: 0.5rem auto 1.5rem; max-width:700px;">Built with R, Python, JavaScript, Datawrapper, and QGIS.</p>
+      <p id="dataviz-subhead" style="text-align:center; font-style:italic; font-weight:lighter; font-size:1rem; margin: 0.5rem auto 1.5rem; max-width:700px;">Built with R, Python, JavaScript, Datawrapper, and QGIS.</p>
       <div class="barchart-container">
         <div class="barchart-body">
           <div class="chart-outer">
@@ -568,6 +465,54 @@
       const barRows    = Array.from(document.querySelectorAll('.bar-row'));
       const chartOuter = document.querySelector('.chart-outer');
       const barContent = document.querySelector('.bar-content');
+      const headerNavEl = document.getElementById('main-header');
+      const subheadEl   = document.getElementById('dataviz-subhead');
+
+      // Title + subhead cascade: fade out first, then collapse the
+      // now-invisible box (measuring its real height, not a guess) —
+      // and the reverse on the way back: expand while still invisible,
+      // then fade in. Mirrors the bar-row cascade below.
+      function collapseHeader() {
+        [headerNavEl, subheadEl].forEach(el => {
+          el.style.transition = `opacity ${FADE_MS}ms ease`;
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        });
+        setTimeout(() => {
+          [headerNavEl, subheadEl].forEach(el => { el.style.maxHeight = el.scrollHeight + 'px'; });
+          headerNavEl.offsetHeight; // force reflow before animating to 0
+          requestAnimationFrame(() => {
+            [headerNavEl, subheadEl].forEach(el => {
+              el.style.transition = `max-height ${MOVE_MS}ms ease, margin-top ${MOVE_MS}ms ease, margin-bottom ${MOVE_MS}ms ease`;
+              el.style.maxHeight    = '0px';
+              el.style.marginTop    = '0px';
+              el.style.marginBottom = '0px';
+            });
+          });
+        }, FADE_MS);
+      }
+
+      function expandHeader() {
+        [headerNavEl, subheadEl].forEach(el => {
+          el.style.transition = `max-height ${MOVE_MS}ms ease, margin-top ${MOVE_MS}ms ease, margin-bottom ${MOVE_MS}ms ease`;
+          el.style.maxHeight = el.scrollHeight + 'px'; // still reports natural height while collapsed
+          el.style.marginTop    = '';
+          el.style.marginBottom = '';
+        });
+        setTimeout(() => {
+          [headerNavEl, subheadEl].forEach(el => {
+            el.style.transition = `opacity ${FADE_MS}ms ease`;
+            el.style.opacity = '1';
+            el.style.pointerEvents = '';
+          });
+          // Release the pinned height once expanded so it stays responsive
+          // (e.g. to a resize) instead of being stuck at a stale px value.
+          setTimeout(() => {
+            headerNavEl.style.maxHeight = '';
+            subheadEl.style.maxHeight   = '';
+          }, FADE_MS);
+        }, MOVE_MS);
+      }
 
       const projects = {
         0: {
@@ -667,9 +612,16 @@
       const isSelected   = bars.map(() => false);
       const selectStart  = bars.map(() => null);
       const selectFrom   = bars.map(() => 0);
-      const selectDur    = 400;
+      const selectDur    = 260;
       let selectedIdx    = -1;
       let busy           = false;
+
+      // The select/deselect choreography cascades through two beats:
+      // fade (opacity only) then move (height collapse/expand), and the
+      // content fade is its own third beat. Same two numbers drive every
+      // element (rows, axes, header) so the cascade stays in lockstep.
+      const FADE_MS = 130;
+      const MOVE_MS = 170;
 
       function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
 
@@ -707,7 +659,9 @@
 
       const chartWrapper = document.querySelector('.chart-wrapper');
 
-      // SELECT — step 1: fade chart; step 2 (via CSS delay): button moves up
+      // SELECT — cascades in three beats: everything but the clicked bar
+      // fades out, then collapses (the bar glides up as that space
+      // closes), then the content fades in.
       function selectBar(i, bar) {
         busy = true;
         selectedIdx = i;
@@ -717,12 +671,9 @@
         // Lock height so the chart doesn't shrink as bars collapse
         chartWrapper.style.minHeight = chartWrapper.offsetHeight + 'px';
 
-        barRows.forEach((row, j) => {
-          if (j !== i) {
-            row.classList.add('selecting', 'hidden-bar');
-          }
-        });
+        barRows.forEach((row, j) => { if (j !== i) row.classList.add('selecting', 'hidden-bar'); });
         chartOuter.classList.add('axes-faded');
+        collapseHeader();
 
         populateContent(i);
 
@@ -732,24 +683,25 @@
         const tx = (track.offsetWidth / 2) - (span.offsetWidth / 2) - 12; // 12px = 0.75rem padding
         span.style.transform = `translateX(${tx}px)`;
 
-        // Content appears after both steps finish
+        // Beat 3: content fades in once the fade + collapse cascade is done
         setTimeout(() => {
           barContent.classList.add('visible');
           busy = false;
-        }, 480);
+        }, FADE_MS + MOVE_MS);
       }
 
-      // DESELECT — step 1: button moves back; step 2 (via CSS delay): chart fades in
+      // DESELECT — the reverse cascade: content fades out, then the row
+      // space re-expands (still invisible), then everything fades back in.
       function deselectBar(i, bar) {
         busy = true;
 
-        // Step 1: fade content out
+        // Beat 1: content fades out
         barContent.classList.remove('visible');
 
-        // Step 2: after content fades, slide label back and expand rows
         setTimeout(() => {
           bar.querySelector('.bar-label-text').style.transform = '';
 
+          // Beat 2 + 3: expand while invisible, then fade back in
           barRows.forEach((row, j) => {
             if (j !== i) {
               row.classList.remove('selecting');
@@ -757,11 +709,10 @@
               row.classList.remove('hidden-bar');
             }
           });
+          expandHeader();
+          setTimeout(() => chartOuter.classList.remove('axes-faded'), MOVE_MS);
 
-          // Axes fade back in after rows have expanded
-          setTimeout(() => chartOuter.classList.remove('axes-faded'), 260);
-
-          // Full cleanup
+          // Full cleanup once the expand + fade-in cascade is done
           setTimeout(() => {
             isSelected[i]  = false;
             oscStart[i]    = null;
@@ -772,8 +723,8 @@
             // Release the height lock now that all bars are back
             chartWrapper.style.minHeight = '';
             busy = false;
-          }, 480);
-        }, 320); // wait for content opacity to finish
+          }, MOVE_MS + FADE_MS);
+        }, FADE_MS);
       }
 
       bars.forEach((bar, i) => {
