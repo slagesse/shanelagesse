@@ -11,6 +11,7 @@
   <div id="index">
     <nav id="header">
         <h1 id="index-header">Shane LaGesse</h1>
+        <p id="index-subhead">Data Journalist</p>
     </nav>
     <div id="nav">
         <div class="link-container" data-color="lightgreen">
@@ -93,6 +94,7 @@
         const clickedContainer = link.parentElement;
         
         document.querySelector('h1').classList.add('fade-out');
+        document.getElementById('index-subhead').classList.add('fade-out');
         containers.forEach(container => {
           if (container !== clickedContainer) {
             container.classList.add('fade-out');
