@@ -36,6 +36,7 @@
 
     .chart-and-xlabel {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -83,6 +84,7 @@
 
     .bars-area {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       padding-left: 0.3rem;
@@ -362,23 +364,19 @@
     }
 
     @media (max-width: 600px) {
-      .barchart-container { width: auto; margin: 1rem; }
-      .barchart-body { padding: 1rem 0.75rem 0.75rem; }
+      .barchart-container { width: auto; margin: 0.5rem; }
+      .barchart-body { padding: 1rem 0.5rem 0.75rem; }
       .bar-track { height: 40px; }
       .bar-fill  { font-size: 0.85rem; }
 
-      /* Drop the vertical sidebar label so it doesn't push the bars off-center */
-      .chart-outer {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.15rem;
-      }
-
-      .y-axis-title {
-        writing-mode: horizontal-tb;
-        transform: none;
-        text-align: center;
-        margin-bottom: 0.25rem;
+      /*
+        Keep the "button index" label + 1-5 axis in their normal spot on
+        the left, but reserve a matching empty strip on the right so the
+        bars themselves land dead-center on screen instead of the whole
+        axis+bars block.
+      */
+      .chart-and-xlabel {
+        padding-right: 53px;
       }
     }
 
