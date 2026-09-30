@@ -257,6 +257,140 @@
       display: block;
     }
 
+    /*
+      Infogram embeds size themselves by default (their loader script
+      inserts a responsive iframe) — same rounded-card look as the static
+      images, with a min-height so there's no jarring zero-height collapse
+      while the embed script loads.
+    */
+    .bar-content-embed {
+      width: 100%;
+      min-height: 300px;
+      background-color: #e8e8e8;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+
+    /* Opt-in: contain an embed to a fixed box (like the images) instead
+       of letting it size itself, forcing its iframe to fill that box. */
+    .bar-content-embed--contained iframe {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /*
+      Plain iframe embeds (e.g. Datawrapper) skip the rounded/shadowed
+      image-card look entirely — just Datawrapper's own normal embed
+      styling (white box, padding), sized a little wider than the
+      cinched text/image column and centered independently of it.
+    */
+    .bar-content-iframe {
+      align-self: center;
+      width: min(700px, calc(100vw - 3rem));
+      background: #fff;
+      padding: 30px;
+    }
+
+    /* Opt-in: break all the way out to the full width of the bar/card
+       instead of the cinched text column — no card padding, since the
+       embedded page (e.g. a full map app) fills its own frame. */
+    .bar-content-iframe--full {
+      width: min(1100px, calc(100vw - 3rem));
+      padding: 0;
+      background: transparent;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+
+    /*
+      Self-hosted "live" bar chart — mimics the look of the main dataviz
+      bars (track + colored fill), used where a real embed can't be
+      animated (e.g. a frozen third-party iframe) but the point is to
+      show what it looked like while live.
+    */
+    .livebars-widget {
+      width: 100%;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+      padding: 1.25rem 1.25rem 1.5rem;
+    }
+
+    .livebars-header {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .livebars-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #222;
+      margin: 0;
+      margin-right: auto;
+    }
+
+    .livebars-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e53535;
+      flex-shrink: 0;
+      animation: livebars-pulse 1.4s ease-in-out infinite;
+    }
+
+    .livebars-live-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #e53535;
+      text-transform: uppercase;
+    }
+
+    @keyframes livebars-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    .livebars-row { margin-bottom: 0.85rem; }
+    .livebars-row:last-child { margin-bottom: 0; }
+
+    .livebars-row-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      color: #333;
+    }
+
+    .livebars-row-name  { font-weight: 600; }
+    .livebars-row-party { font-weight: 400; color: #888; margin-left: 0.3rem; }
+    .livebars-row-pct   { font-variant-numeric: tabular-nums; font-weight: 600; flex-shrink: 0; }
+
+    .livebars-track {
+      height: 22px;
+      background: #f0f0f0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .livebars-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 3px;
+      transition: width 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    .livebars-fill.party-R { background-color: #c0392b; }
+    .livebars-fill.party-D { background-color: #2166ac; }
+    .livebars-fill.party-G { background-color: #27ae60; }
+    .livebars-fill.party-I { background-color: #7f8c8d; }
+
     .bar-content-info {
       display: flex;
       flex-direction: column;
@@ -275,6 +409,7 @@
       color: #444;
       line-height: 1.5;
       margin: 0;
+      white-space: pre-line;
     }
 
     .bar-attribution {
@@ -389,7 +524,7 @@
                   <div class="bars-area">
                     <div class="bar-row">
                       <div class="bar-track">
-                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Rappahannock News floodplain map</span></a>
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Interactive Floodplain Map</span></a>
                       </div>
                     </div>
                     <div class="bar-row">
@@ -404,7 +539,7 @@
                     </div>
                     <div class="bar-row">
                       <div class="bar-track">
-                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Comment section analysis & word cloud</span></a>
+                        <a class="bar-fill" href="#" data-width="100"><span class="bar-label-text">Blue Ridge Wildlife Center</span></a>
                       </div>
                     </div>
                     <div class="bar-row">
@@ -516,54 +651,114 @@
 
       const projects = {
         0: {
-          title: 'Rappahannock floodplain map',
+          title: 'Interactive Floodplain Map',
           desc:  'An interactive map of the Rappahannock River floodplain, visualizing flood risk zones and land use along the river corridor.',
           attribution: { text: 'Rappahannock News', url: 'https://rappnews.com/' },
-          images: [
-            { src: 'imgs/viz/rapp-map/rappahannock.png', alt: 'Rappahannock floodplain map' },
+          media: [
+            { type: 'iframe', src: 'https://rapp-map-app-fc5752ae4641.herokuapp.com/', title: 'Interactive Floodplain Map', height: 600, full: true },
           ],
           link: 'https://rapp-map-app-fc5752ae4641.herokuapp.com/',
         },
         1: {
           title: 'Live 2022 election results',
-          desc:  'Live-updating 2022 midterm election results for Boone County, Missouri, built for the Columbia Missourian.',
-          images: [
-            { src: 'imgs/viz/missourian-scraper/2022.png', alt: '2022 election results' },
+          desc:  "I built live election graphics for the Columbia Missourian's 2022 midterm election coverage.\n\nPython-based web scrapers automatically scanned polling sites and updated a google sheet hooked into 13 DataWrapper charts embedded on the website throughout election night.",
+          media: [
+            { type: 'livebars', title: 'U.S. Senate', candidates: [
+              { name: 'Eric Schmitt',          party: 'R', pct: 55.4 },
+              { name: 'Trudy Busch Valentine',  party: 'D', pct: 42.1 },
+              { name: 'Jonathan Dine',          party: 'G', pct: 1.8 },
+              { name: 'Paul Venable',           party: 'I', pct: 0.7 },
+            ] },
+            { type: 'livebars', title: 'House seat 47', candidates: [
+              { name: 'Adrian Plank', party: 'D', pct: 52.2 },
+              { name: 'John Martin',  party: 'R', pct: 47.8 },
+            ] },
           ],
           link: 'https://www.columbiamissourian.com/news/elections/2022-boone-county-missouri-election-results/article_b20a1ec0-5fcf-11ed-9551-4ff301e7c930.html',
         },
         2: {
           title: 'Rare earth mineral usage',
-          desc:  'An analysis of global rare earth mineral reserves and usage, examining how supply chains and geopolitical competition shape access to critical materials.',
+          desc:  'These graphics, made with InDesign and DataWrapper, contextualize the fight over rare earth minerals by examining their sources and military applications.',
           attribution: { text: 'Euractiv', url: 'https://www.euractiv.com/news/how-rare-earths-could-make-or-break-the-eus-defence-ambitions/' },
-          images: [
-            { src: 'imgs/viz/rare-earths/reserves.png', alt: 'Rare earth reserves chart' },
-            { src: 'imgs/viz/rare-earths/jet.png',      alt: 'Rare earth usage visualization' },
+          media: [
+            { type: 'iframe', src: 'https://datawrapper.dwcdn.net/aKNdu/', title: "Who's buying rare earth metals from China?", height: 296 },
+            { type: 'image', src: 'imgs/viz/rare-earths/jet.jpg', alt: 'Rare earth usage visualization', aspectRatio: '1 / 1' },
           ],
           link: 'https://www.euractiv.com/news/how-rare-earths-could-make-or-break-the-eus-defence-ambitions/',
         },
         3: {
-          title: 'Analysis of CNN/Fox Comment Sections',
-          desc:  'A word cloud and sentiment analysis of comment sections from Fox News and CNN articles, revealing partisan language patterns and emotional tone differences.',
-          images: [
-            { src: 'imgs/viz/word-clouds/r-chart.png',  alt: 'Comment sentiment chart' },
-            { src: 'imgs/viz/word-clouds/r-cloud.png',  alt: 'Comment word cloud' },
+          title: 'Blue Ridge Wildlife Center',
+          desc:  'I made these charts and heatmap in Illustrator for a recent story on Blue Ridge Wildlife Center in Virginia. Check out the full article on the Rappahannock News site.',
+          attribution: { text: 'Rappahannock News', url: 'https://www.rappnews.com/environment/blue-ridge-wildlife-center-where-wildlife-gets-a-second-chance-4f1c33eb' },
+          media: [
+            { type: 'image', src: 'imgs/viz/rapp-graphics/BR-center-final.jpg', alt: 'Blue Ridge Wildlife Center charts and heatmap', aspectRatio: '1493 / 3900' },
           ],
-          link: 'imgs/viz/word-clouds/comment-analysis.html',
+          link: 'https://www.rappnews.com/environment/blue-ridge-wildlife-center-where-wildlife-gets-a-second-chance-4f1c33eb',
         },
         4: {
           title: 'EU Russian gas',
           desc:  'How close is the EU to quitting Russian energy? An analysis of European dependence on Russian natural gas and the bloc\'s progress toward energy independence.',
           attribution: { text: 'Euractiv', url: 'https://www.euractiv.com/news/how-close-is-the-eu-to-quitting-russian-energy/' },
-          images: [
-            { src: 'imgs/viz/eu-russian-gas/gas1.png', alt: 'EU Russian gas chart 1' },
-            { src: 'imgs/viz/eu-russian-gas/gas2.png', alt: 'EU Russian gas chart 2' },
+          media: [
+            { type: 'infogram', id: '841848a1-4f56-493f-b85b-8affc39fbb08', title: 'The network', aspectRatio: '8 / 9' },
           ],
           link: 'https://www.euractiv.com/news/how-close-is-the-eu-to-quitting-russian-energy/',
         },
       };
 
       const imgsEl = barContent.querySelector('.bar-content-images');
+
+      // Infogram's loader script (below, near the closing </body>) runs
+      // once on page load. Embeds we insert later (on bar click) need an
+      // explicit .process() call — but if the async loader hasn't
+      // finished yet, retry briefly until it has.
+      function processInfograms(attempts = 10) {
+        if (window.InfogramEmbeds && window.InfogramEmbeds.initialized) {
+          window.InfogramEmbeds.process();
+        } else if (attempts > 0) {
+          setTimeout(() => processInfograms(attempts - 1), 300);
+        }
+      }
+
+      // "Live" bar chart: on a fast interval, nudge each race's current
+      // vote split by a small random delta (a random walk, not a fresh
+      // independent draw) so changes are quick but incremental rather
+      // than jumpy, then let the CSS width transition on .livebars-fill
+      // tween to it. Only one project's popup can be open at a time, so
+      // a single timer/group list is enough — populateContent() clears
+      // it before building new content.
+      const LIVEBARS_TICK_MS  = 900;
+      const LIVEBARS_MAX_STEP = 5; // max pct-point drift per candidate per tick
+      let liveBarsTimer  = null;
+      let liveBarsGroups = [];
+
+      function stopLiveBars() {
+        if (liveBarsTimer) clearInterval(liveBarsTimer);
+        liveBarsTimer  = null;
+        liveBarsGroups = [];
+      }
+
+      function nudgeSplit(pcts) {
+        const nudged = pcts.map((v) => Math.max(0, v + (Math.random() * 2 - 1) * LIVEBARS_MAX_STEP));
+        const sum = nudged.reduce((a, b) => a + b, 0) || 1;
+        return nudged.map((v) => (v / sum) * 100);
+      }
+
+      function tickLiveBars() {
+        liveBarsGroups.forEach((group) => {
+          group.pcts = nudgeSplit(group.pcts);
+          group.rows.forEach((row, k) => {
+            const pct = group.pcts[k];
+            row.fillEl.style.width = pct + '%';
+            row.pctEl.textContent  = pct.toFixed(1) + '%';
+          });
+        });
+      }
+
+      function startLiveBars() {
+        if (!liveBarsGroups.length) return;
+        liveBarsTimer = setInterval(tickLiveBars, LIVEBARS_TICK_MS);
+      }
 
       function populateContent(i) {
         const p       = projects[i];
@@ -576,15 +771,82 @@
         if (prev) prev.remove();
 
         imgsEl.innerHTML = '';
+        stopLiveBars();
         if (p) {
-          p.images.forEach(({ src, alt }) => {
-            const div = document.createElement('div');
-            div.className = 'bar-content-img';
-            const img = document.createElement('img');
-            img.src = src; img.alt = alt;
-            div.appendChild(img);
-            imgsEl.appendChild(div);
+          let hasInfogram = false;
+
+          (p.media || []).forEach((item) => {
+            if (item.type === 'image') {
+              const div = document.createElement('div');
+              div.className = 'bar-content-img';
+              if (item.aspectRatio) div.style.aspectRatio = item.aspectRatio;
+              const img = document.createElement('img');
+              img.src = item.src; img.alt = item.alt;
+              div.appendChild(img);
+              imgsEl.appendChild(div);
+
+            } else if (item.type === 'infogram') {
+              const div = document.createElement('div');
+              div.className = 'infogram-embed bar-content-embed';
+              if (item.aspectRatio) {
+                div.style.aspectRatio = item.aspectRatio;
+                div.classList.add('bar-content-embed--contained');
+              }
+              div.setAttribute('data-id', item.id);
+              div.setAttribute('data-type', 'interactive');
+              div.setAttribute('data-title', item.title);
+              imgsEl.appendChild(div);
+              hasInfogram = true;
+
+            } else if (item.type === 'iframe') {
+              const div = document.createElement('div');
+              div.className = 'bar-content-iframe' + (item.full ? ' bar-content-iframe--full' : '');
+              const iframe = document.createElement('iframe');
+              if (item.id) iframe.id = item.id;
+              iframe.src = item.src;
+              iframe.title = item.title;
+              iframe.loading = 'lazy';
+              iframe.setAttribute('scrolling', 'no');
+              iframe.setAttribute('frameborder', '0');
+              if (item.dataExternal) iframe.setAttribute('data-external', '1');
+              iframe.style.cssText = `width:100%; height:${item.height}px; border:none; display:block;`;
+              div.appendChild(iframe);
+              imgsEl.appendChild(div);
+
+            } else if (item.type === 'livebars') {
+              const widget = document.createElement('div');
+              widget.className = 'livebars-widget';
+
+              const header = document.createElement('div');
+              header.className = 'livebars-header';
+              header.innerHTML = `<p class="livebars-title">${item.title}</p>
+                <span class="livebars-live-dot"></span><span class="livebars-live-label">Live</span>`;
+              widget.appendChild(header);
+
+              const rows = item.candidates.map((c) => {
+                const row = document.createElement('div');
+                row.className = 'livebars-row';
+                row.innerHTML = `
+                  <div class="livebars-row-label">
+                    <span><span class="livebars-row-name">${c.name}</span><span class="livebars-row-party">(${c.party})</span></span>
+                    <span class="livebars-row-pct">${c.pct.toFixed(1)}%</span>
+                  </div>
+                  <div class="livebars-track"><div class="livebars-fill party-${c.party}" style="width:${c.pct}%"></div></div>
+                `;
+                widget.appendChild(row);
+                return {
+                  fillEl: row.querySelector('.livebars-fill'),
+                  pctEl:  row.querySelector('.livebars-row-pct'),
+                };
+              });
+
+              imgsEl.appendChild(widget);
+              liveBarsGroups.push({ rows, pcts: item.candidates.map((c) => c.pct) });
+            }
           });
+
+          if (hasInfogram) processInfograms();
+          startLiveBars();
           titleEl.textContent = p.title;
           descEl.textContent  = p.desc;
           if (p.attribution) {
@@ -694,6 +956,7 @@
       // space re-expands (still invisible), then everything fades back in.
       function deselectBar(i, bar) {
         busy = true;
+        stopLiveBars();
 
         // Beat 1: content fades out
         barContent.classList.remove('visible');
@@ -909,6 +1172,11 @@
       requestAnimationFrame(draw);
     })();
   </script>
+  <script>!function(e,n,i,s){var d="InfogramEmbeds";var o=e.getElementsByTagName(n)[0];if(window[d]&&window[d].initialized)window[d].process&&window[d].process();else if(!e.getElementById(i)){var r=e.createElement(n);r.async=1,r.id=i,r.src=s,o.parentNode.insertBefore(r,o)}}(document,"script","infogram-async","https://e.infogram.com/js/dist/embed-loader-min.js");</script>
+  <!-- Datawrapper responsive-height listener — handles every Datawrapper
+       iframe on the page (matched by contentWindow), so it only needs to
+       be included once regardless of how many embeds are added. -->
+  <script type="text/javascript">!function(){"use strict";window.addEventListener("message",(function(e){if(void 0!==e.data["datawrapper-height"]){var t=document.querySelectorAll("iframe");for(var a in e.data["datawrapper-height"])for(var r=0;r<t.length;r++){if(t[r].contentWindow===e.source)t[r].style.height=e.data["datawrapper-height"][a]+"px"}}}))}();</script>
   <div id="site-credit">Website by Shane LaGesse</div>
 </body>
 </html>
