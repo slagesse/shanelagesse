@@ -476,48 +476,73 @@
             lastTime = now;
         });
         
-        // Touch events with momentum
-        let touchStartX = 0, touchScrollLeft = 0, touchVelocity = 0, touchLastX = 0, touchLastTime = Date.now();
-        
+        // Touch events — a clean, deterministic swipe: drag past a small
+        // threshold and it lands on exactly the next/previous card (no
+        // velocity-based momentum to overshoot, and no fighting with the
+        // scroll listener's own snap timer, which the old code never told
+        // a touch drag was in progress).
+        let touchStartX = 0, touchStartY = 0, touchScrollLeft = 0, touchAxis = null;
+
         section.addEventListener('touchstart', (e) => {
-            // Stop any ongoing momentum
             if (momentumInterval) {
                 cancelAnimationFrame(momentumInterval);
                 momentumInterval = null;
             }
-            
+            if (snapRaf) {
+                cancelAnimationFrame(snapRaf);
+                snapRaf = null;
+            }
+
+            isDown = true; // tells the scroll listener below not to snap mid-drag
             touchStartX = e.touches[0].pageX;
+            touchStartY = e.touches[0].pageY;
             touchScrollLeft = section.scrollLeft;
-            touchVelocity = 0;
-            touchLastX = e.touches[0].pageX;
-            touchLastTime = Date.now();
+            touchAxis = null; // not yet decided: horizontal swipe or vertical page scroll
             hasDragged = false;
-        });
-        
+        }, { passive: true });
+
         section.addEventListener('touchmove', (e) => {
             const x = e.touches[0].pageX;
-            const walk = (touchStartX - x);
-            
-            if (Math.abs(walk) > 5) {
-                hasDragged = true;
+            const y = e.touches[0].pageY;
+            const dx = touchStartX - x;
+            const dy = touchStartY - y;
+
+            // Decide the gesture's axis once, early, so a vertical scroll
+            // that merely starts on a card isn't hijacked.
+            if (touchAxis === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+                touchAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
             }
-            
-            section.scrollLeft = touchScrollLeft + walk;
-            
-            const now = Date.now();
-            const dt = now - touchLastTime;
-            if (dt > 0) {
-                const dx = x - touchLastX;
-                touchVelocity = dx / dt;
-            }
-            touchLastX = x;
-            touchLastTime = now;
-        });
-        
+            if (touchAxis !== 'x') return;
+
+            e.preventDefault(); // we own this gesture now — stop native scroll fighting us
+            if (Math.abs(dx) > 5) hasDragged = true;
+            section.scrollLeft = touchScrollLeft + dx;
+        }, { passive: false });
+
         section.addEventListener('touchend', () => {
-            applyMomentum(touchVelocity);
+            isDown = false;
+            if (touchAxis !== 'x') return;
+
+            const cardWidth = getCardWidth();
+            const gap = getGap();
+            const n = getCardsPerSet();
+            const dragged = section.scrollLeft - touchScrollLeft;
+            const threshold = Math.min(cardWidth * 0.2, 80);
+
+            let targetIndex = currentIndex;
+            if (dragged > threshold) targetIndex = currentIndex + 1;
+            else if (dragged < -threshold) targetIndex = currentIndex - 1;
+            targetIndex = Math.max(0, Math.min(targetIndex, n - 1));
+
+            // Reuses the same guard the arrow buttons use, so the scroll
+            // listener's debounced snap doesn't fire mid-animation and
+            // redirect it partway through.
+            isArrowNavigating = true;
+            setIndicator(targetIndex);
+            animateScroll(targetIndex * (cardWidth + gap), 220);
+            setTimeout(() => { isArrowNavigating = false; }, 260);
         });
-        
+
         function applyMomentum(vel = velocity) {
             const absVelocity = Math.abs(vel);
             

@@ -258,7 +258,8 @@ h1 {
     padding: 0.5rem 0;
     cursor: grab;
     user-select: none;
-    
+    touch-action: pan-y; /* let vertical page scroll stay native; JS owns horizontal swipe */
+
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE/Edge */
     
