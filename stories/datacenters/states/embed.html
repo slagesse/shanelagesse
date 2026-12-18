@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data center buildings by state</title>
+<meta name="claude:search" content="An embeddable D3 proportional-circle map of U.S. data center buildings by state, from Cleanview's state pages as of Dec. 17–18, 2026. Buttons switch between total, planned, under construction and operating; hover a circle for the state's counts.">
+<style>
+/* ---- Design tokens: matched to the Ledgerline article template and the other graphics ---- */
+:root{
+  color-scheme:light;
+  --ink:#16181d; --ink-2:#3b404a; --muted:#6b7280; --rule:#e5e7eb;
+  --bg:#ffffff; --panel:#f6f7f9; --brand:#0f2a2e;
+  /* Status colors, as on the Virginia map; total in the darkest teal */
+  --c-total:#005f73; --c-pl:#ae2012; --c-uc:#ee9b00; --c-op:#0a9396;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}   /* never scroll inside the frame */
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--c-op);outline-offset:2px}
+.viz{padding:16px 18px 14px}
+
+/* ---- Buttons: one at a time, same chips as the other maps ---- */
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;
+  border:1.5px solid var(--rule);background:#fff;cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+.chip i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--c)}
+.chip small{color:var(--muted);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums}
+.chip:hover{border-color:var(--c)}
+.chip[aria-pressed=true]{border-color:var(--c);color:var(--ink)}
+.chip[aria-pressed=true] i{background:var(--c);box-shadow:none}
+.key{font-size:13px;color:var(--muted);margin:2px 0 0;max-width:72ch}
+
+/* ---- Map ---- */
+.mapwrap{position:relative;margin-top:8px}
+#map{width:100%;height:auto;display:block}
+.nation{fill:var(--panel)}
+.states{fill:none;stroke:#d5d9de;stroke-width:.8;stroke-linejoin:round}
+.dot{fill-opacity:.55;stroke-width:1.2;cursor:pointer}
+.dot.hover{fill-opacity:.85;stroke:var(--ink)!important;stroke-width:2}
+.num{font:700 12px var(--sans);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;
+  stroke:#fff;stroke-width:3px;stroke-linejoin:round;paint-order:stroke}
+#map{cursor:grab}
+#map:active{cursor:grabbing}
+.states{vector-effect:non-scaling-stroke}
+.dot{vector-effect:non-scaling-stroke}
+.zoom{position:absolute;bottom:6px;right:6px;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:6px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(15,42,46,.08)}
+.zoom button{width:36px;height:36px;border:0;background:#fff;font-size:20px;line-height:1;color:var(--ink);cursor:pointer}
+.zoom button+button{border-top:1px solid var(--rule)}
+.zoom button:hover{background:var(--panel)}
+.zoom button:disabled{color:#c2c7cd;cursor:default;background:#fff}
+.zoom #zoomReset{font-size:17px}
+/* Smaller buttons on narrow screens, clear of the East Coast */
+@media (max-width:560px){
+  .zoom{bottom:2px;right:2px}
+  .zoom button{width:28px;height:28px;font-size:17px}
+  .zoom #zoomReset{font-size:14px}
+  .size-key{left:0}
+  .size-key text{font-size:10.5px}
+}
+.size-key{position:absolute;left:0;bottom:2px;pointer-events:none}   /* sits on the map, no background */
+.size-key circle{fill:none;stroke:#8f979f;stroke-width:1}
+.size-key text{font:12px var(--sans);fill:var(--muted);stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;paint-order:stroke}
+.tip{position:absolute;max-width:260px;background:#fff;border:1px solid var(--rule);border-top:3px solid var(--ink);padding:10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 6px 20px rgba(15,42,46,.14);display:none;z-index:2;pointer-events:none}
+.tip h3{margin:0 0 4px;font:800 16px/1.2 var(--sans)}
+.tip table{border-collapse:collapse;width:100%}
+.tip td{padding:1px 0}
+.tip td+td{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;padding-left:14px}
+.tip tr.on td{color:var(--ink)}
+.tip tr:not(.on) td{color:var(--ink-2);font-weight:400}
+.tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.tip .fine{color:var(--muted);font-size:12.5px;margin-top:4px}
+.msg{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="viz">
+  <div class="bar" id="chips" role="group" aria-label="Status"></div>
+  <p class="key">Each circle is sized by the number of data center buildings in the state.</p>
+  <div class="mapwrap" id="mapwrap">
+    <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of data center buildings by state">
+      <g id="zoomLayer"><g id="base"></g><g id="dots"></g><g id="nums"></g></g>
+    </svg>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="zoomReset" aria-label="Reset zoom" title="Show the whole country">⟲</button>
+    </div>
+    <div class="tip" id="tip" role="tooltip"></div>
+    <p class="msg" id="msg">Loading map…</p>
+    <div class="size-key" id="sizeKey" aria-hidden="true"></div>
+  </div>
+</div>
+
+<!-- Libraries: D3 v7 and topojson-client, pinned versions -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+/* =========================================================================
+   1. CONFIGURATION
+   ========================================================================= */
+const CONFIG = {
+  // One row per state (and D.C.), copied from each state's Cleanview page
+  // (cleanview.co/data-centers/[state]), pages updated Dec. 17–18, 2026.
+  // Building counts by status, plus campus counts by status.
+  // One row per state (45 + D.C.): building counts in total and by status, and
+  // campus counts, copied from each state's page on Cleanview, Dec. 17–18, 2026.
+  dataUrl: "../data/cleanview-states.csv",   // served from stories/datacenters/data/
+  // us-atlas 3.0.1, pre-projected to Albers USA at 975 x 610 pixels.
+  usAtlasUrl: "../data/counties-albers-10m.json",   // map geometry (shapes), kept as JSON
+  // The four buttons. Each key is a CSV column: the selected button's column sizes the circles.
+  views: [
+    { key: "buildings",                    label: "Total",              color: "var(--c-total)" },
+    { key: "buildings_planned",            label: "Planned",            color: "var(--c-pl)" },
+    { key: "buildings_under_construction", label: "Under construction", color: "var(--c-uc)" },
+    { key: "buildings_operating",          label: "Operating",          color: "var(--c-op)" },
+  ],
+  maxRadius: 50,   // radius in map pixels of the largest state total (Virginia)
+  minRadius: 3,    // smallest circle drawn, so states with a few buildings stay visible
+  // Where a state's middle lands badly (water, a thin strip), place its
+  // circle by hand at this longitude/latitude instead.
+  anchors: {
+    "Michigan": [-84.7, 43.5], "Florida": [-81.6, 28.4], "Louisiana": [-92.3, 31.0],
+    "Maryland": [-76.8, 39.1], "District of Columbia": [-77.03, 38.9], "Virginia": [-78.5, 37.6],
+    "California": [-119.6, 36.8], "Kentucky": [-85.3, 37.5], "New York": [-75.5, 42.9],
+    "Massachusetts": [-71.9, 42.3], "Idaho": [-114.6, 43.6], "Oklahoma": [-97.3, 35.5],
+    "West Virginia": [-80.6, 38.7], "Texas": [-98.8, 31.3], "Minnesota": [-94.3, 46.0],
+  },
+};
+// The projection the us-atlas file was made with, so an anchor's lon/lat lands on
+// the same pixels as the state shapes (which are already projected: no projection in path)
+const projection = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+const path = d3.geoPath();
+const fmt = d3.format(",");          // 1052 → "1,052"
+// Screen pixels per map pixel, so labels stay 12px on screen at any width
+const mapScale = () => document.getElementById("map").clientWidth / 975;
+
+/* =========================================================================
+   2. LOAD DATA (inline blocks in the standalone copy, otherwise files)
+   ========================================================================= */
+// An offline copy can carry both files inside <script> blocks with these ids;
+// on this site, both files are fetched from the server.
+const inlineCsv = document.getElementById("data-states"), inlineAtlas = document.getElementById("data-us-atlas");
+Promise.all([
+  // d3.autoType turns the count columns into numbers ("1052" → 1052); state names stay text
+  inlineCsv ? Promise.resolve(d3.csvParse(inlineCsv.textContent.trim(), d3.autoType)) : d3.csv(CONFIG.dataUrl, d3.autoType),
+  inlineAtlas ? Promise.resolve(JSON.parse(inlineAtlas.textContent)) : d3.json(CONFIG.usAtlasUrl),
+]).then(([rows, us]) => draw(rows, us))
+  .catch(err => { d3.select("#msg").text("The map data could not load."); console.error(err); });
+
+/* =========================================================================
+   3. DRAW
+   ========================================================================= */
+function draw(rows, us) {
+  d3.select("#msg").remove();
+  const states = topojson.feature(us, us.objects.states).features;     // 50 states + D.C., as shapes
+  // Lookup: state name → its CSV row. Rows join to shapes by exact name.
+  const byName = new Map(rows.map(r => [r.state, r]));
+  // Check in the browser console: row count, total buildings, and any row whose name matched no shape
+  console.log(`${rows.length} rows, ${d3.sum(rows, r => r.buildings)} buildings; not on the map:`,
+    rows.filter(r => !states.some(f => f.properties.name === r.state)).map(r => r.state));
+
+  // ---- 3a. Base map
+  d3.select("#base").append("path").attr("class", "nation").attr("d", path(topojson.feature(us, us.objects.nation)));
+  d3.select("#base").append("path").attr("class", "states").attr("d", path(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
+
+  // ---- 3b. One circle per state with data, at its middle (or its anchor)
+  // States with no row get no circle. Each point keeps every CSV column, plus x/y in map pixels.
+  const points = states.filter(f => byName.has(f.properties.name)).map(f => {
+    const name = f.properties.name, a = CONFIG.anchors[name];
+    const [x, y] = a ? projection(a) : path.centroid(f);
+    return { ...byName.get(name), x, y };
+  });
+  // Circle area ∝ count. One scale for every button, so a state's planned
+  // circle is smaller than its total circle by the right amount.
+  const r = d3.scaleSqrt().domain([0, d3.max(points, p => p.buildings)]).range([0, CONFIG.maxRadius]);
+
+  let view = CONFIG.views[0], zoomK = 1;
+  const dots = d3.select("#dots"), nums = d3.select("#nums"), tip = d3.select("#tip"), wrap = document.getElementById("mapwrap");
+
+  function update() {
+    // Largest first, so small circles draw on top and stay hoverable
+    // view.key is the selected button's column, e.g. "buildings_operating"
+    const sorted = [...points].sort((a, b) => b[view.key] - a[view.key]);
+    dots.selectAll("circle").data(sorted, p => p.state).join("circle")
+      .attr("class", "dot").attr("cx", p => p.x).attr("cy", p => p.y)
+      .style("fill", view.color).style("stroke", view.color)      // every circle takes the button's color
+      // Radius from the shared scale; 0 → no circle; small counts → at least minRadius.
+      // Divided by zoomK so circles keep their screen size when zoomed.
+      .attr("r", p => (p[view.key] ? Math.max(CONFIG.minRadius, r(p[view.key])) / zoomK : 0))
+      .order()
+      .on("pointerenter", function (event, p) { d3.select(this).classed("hover", true); showTip(event, p); })
+      .on("pointermove", (event, p) => showTip(event, p))
+      .on("pointerleave", function () { d3.select(this).classed("hover", false); tip.style("display", "none"); });
+    // Numbers inside circles at least 30px across on screen (radius 15px, after scaling to the page width)
+    nums.selectAll("text").data(sorted.filter(p => r(p[view.key]) * mapScale() >= 15), p => p.state).join("text")
+      .attr("class", "num").attr("x", p => p.x).attr("y", p => p.y).text(p => fmt(p[view.key]))
+      .style("font-size", `${12 / mapScale() / zoomK}px`).style("stroke-width", `${3 / mapScale() / zoomK}px`);
+    chips.attr("aria-pressed", v => v === view);
+    drawSizeKey();
+  }
+
+  // ---- 3c. Tooltip: every count for the state, the chosen one first in weight
+  function showTip(event, p) {
+    const line = v => `<tr class="${v === view ? "on" : ""}"><td><i style="background:${v.color}"></i>${v.label}</td><td>${fmt(p[v.key])}</td></tr>`;
+    tip.html(`<h3>${p.state}</h3><table>${CONFIG.views.map(line).join("")}</table>` +
+      `<div class="fine">Data center buildings, on ${fmt(p.campuses)} campus${p.campuses === 1 ? "" : "es"}</div>`).style("display", "block");
+    const box = wrap.getBoundingClientRect(), t = tip.node();
+    const px = event.clientX - box.left, py = event.clientY - box.top;
+    // Above the pointer if it fits; otherwise beside it, kept inside the map
+    const above = py - t.offsetHeight - 12 >= 0;
+    const left = above ? px + 14 : (px + 18 + t.offsetWidth <= box.width ? px + 18 : px - 18 - t.offsetWidth);
+    tip.style("left", `${Math.max(4, Math.min(box.width - t.offsetWidth - 4, left))}px`)
+       .style("top", `${above ? py - t.offsetHeight - 12 : Math.max(4, Math.min(box.height - t.offsetHeight - 4, py - t.offsetHeight / 2))}px`);
+  }
+
+  // ---- 3d. Size key, in screen pixels matching the map's current scale
+  function drawSizeKey() {
+    const narrow = () => innerWidth <= 560;
+    // The key's circles go through the same r() scale as the map's, so they always match
+    const scale = mapScale(), vals = [1000, 100, 10];   // largest first, from the left
+    const rs = vals.map(v => r(v) * scale), slot = rs.map(x => Math.max(2 * x + 6, narrow() ? 26 : 46)), H = 2 * rs[0], W = d3.sum(slot) + 8;
+    const k = d3.select("#sizeKey").html("").append("svg").attr("width", W).attr("height", H + 34);
+    // On phones the note above the map already says "buildings," so the title is left off to save room
+    if (!narrow()) k.append("text").attr("x", 4 + slot[0] / 2).attr("y", 11).attr("text-anchor", "middle").text("Buildings");
+    let cx = 4;
+    vals.forEach((v, i) => {
+      cx += slot[i] / 2;
+      k.append("circle").attr("cx", cx).attr("cy", 16 + H - rs[i]).attr("r", rs[i]);
+      k.append("text").attr("x", cx).attr("y", H + 31).attr("text-anchor", "middle").text(fmt(v));
+      cx += slot[i] / 2;
+    });
+  }
+
+  // ---- 3e. Buttons, with the U.S. sum of each
+  const chips = d3.select("#chips").selectAll("button").data(CONFIG.views).join("button")
+    .attr("class", "chip").style("--c", v => v.color)
+    // Each button's number: its column summed over every row (Total = 5,508)
+    .html(v => `<i></i>${v.label} <small>${fmt(d3.sum(rows, r => r[v.key]))}</small>`)
+    .on("click", (event, v) => { view = v; update(); });
+
+  // ---- 3f. Rows for the viewer's "export" feature: every CSV row, with readable column names
+  addEventListener("claude:export", e => e.detail.setRows("#map", rows.map(r => ({
+    State: r.state, Buildings: r.buildings, Planned: r.buildings_planned, "Under construction": r.buildings_under_construction,
+    Operating: r.buildings_operating, Campuses: r.campuses,
+  }))));
+
+  // ---- 3g. Zoom and pan, as on the other maps: buttons, pinch, Ctrl/Cmd-scroll, drag
+  const svg = d3.select("#map"), layer = d3.select("#zoomLayer");
+  const extent = [[0, 0], [975, 610]];
+  const zoom = d3.zoom().extent(extent).translateExtent(extent).scaleExtent([1, 8])
+    .filter(event => {
+      if (event.type === "wheel") return event.ctrlKey || event.metaKey;
+      if (event.type.startsWith("touch")) return event.touches.length > 1;
+      return !event.button;
+    })
+    .on("zoom", ({ transform }) => {
+      layer.attr("transform", transform);
+      zoomK = transform.k; tip.style("display", "none"); update();
+      d3.selectAll("#zoomOut,#zoomReset").property("disabled", zoomK <= 1.001);
+      d3.select("#zoomIn").property("disabled", zoomK >= 8);
+    });
+  svg.call(zoom).on("dblclick.zoom", null).style("touch-action", "pan-y");
+  d3.select("#zoomIn").on("click", () => svg.transition().duration(300).call(zoom.scaleBy, 2));
+  d3.select("#zoomOut").on("click", () => svg.transition().duration(300).call(zoom.scaleBy, 0.5));
+  d3.select("#zoomReset").on("click", () => svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity));
+  d3.selectAll("#zoomOut,#zoomReset").property("disabled", true);
+
+  new ResizeObserver(() => update()).observe(document.getElementById("map"));
+  update();
+}
+
+/* =========================================================================
+   4. EMBED HEIGHT: tells the host page how tall this map is
+   ========================================================================= */
+new ResizeObserver(() => {
+  try { parent.postMessage({ type: "dc-states:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+}).observe(document.querySelector(".viz"));
+}
+</script>
+</body>
+</html>

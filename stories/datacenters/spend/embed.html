@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>U.S. data center construction spending by month</title>
+<meta name="claude:search" content="An embeddable D3 line chart of monthly U.S. spending on data center construction from 2014 to October 2026, from Census Bureau data adjusted for inflation with BLS construction price indexes. Hover for each month's figure. Marks the release of ChatGPT and the pre-AI peak.">
+<style>
+/* ---- Design tokens: matched to the Ledgerline article template and the other graphics ---- */
+:root{
+  color-scheme:light;
+  --ink:#16181d; --ink-2:#3b404a; --muted:#6b7280; --rule:#e5e7eb;
+  --bg:#ffffff; --brand:#0f2a2e; --accent:#e8a33d;
+  --line:#0a9396;          /* same teal as the Loudoun chart */
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}   /* never scroll inside the frame */
+.viz{padding:16px 18px 14px}
+
+/* ---- Chart ---- */
+.wrap{position:relative}
+#chart{width:100%;display:block;overflow:visible;touch-action:pan-y}
+.area{fill:var(--line);fill-opacity:.12}
+.line{fill:none;stroke:var(--line);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line.tentative{stroke-dasharray:3 3}
+.axis text{font:13px var(--sans);fill:var(--muted)}
+.axis path,.axis line{stroke:#c9ced4}
+.grid path{display:none}
+.marker line{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+.marker text{font:800 13px var(--sans);fill:var(--ink-2)}
+.callout circle{fill:#fff;stroke:var(--ink);stroke-width:2}
+.callout text{font:600 12.5px var(--sans);fill:var(--ink-2)}
+.callout text.halo{stroke:#fff;stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+.ylab{font:13px var(--sans);fill:var(--muted)}
+.cross line{stroke:var(--ink-2);stroke-width:1}
+.cross circle{fill:var(--line);stroke:#fff;stroke-width:2}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--rule);border-top:3px solid var(--ink);padding:8px 10px;font-size:13.5px;line-height:1.35;box-shadow:0 6px 20px rgba(15,42,46,.14);display:none;white-space:nowrap}
+.tip b{font-weight:800;font-size:15px}
+.tip span{color:var(--muted)}
+
+.msg{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="viz">
+  <div class="wrap" id="wrap">
+    <svg id="chart" role="img" aria-label="Line chart of monthly U.S. data center construction spending, adjusted for inflation, 2014 to 2026"></svg>
+    <div class="tip" id="tip"></div>
+    <p class="msg" id="msg">Loading chart…</p>
+  </div>
+</div>
+
+<!-- Library: D3 v7, pinned version -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+/* =========================================================================
+   1. CONFIGURATION
+   ========================================================================= */
+const CONFIG = {
+  // One row per month: month (YYYY-MM), Census spending in millions of
+  // current dollars, the same adjusted to October 2026 dollars, and Census's
+  // status flag. Made from Census VIP (Dec. 1, 2026 release) and two BLS
+  // producer price indexes; see the spreadsheet's Price index tab.
+  dataUrl: "../data/data-center-construction-spending.csv",   // served from stories/datacenters/data/
+  chatGPT: new Date(2022, 10, 30),      // OpenAI released ChatGPT on Nov 30, 2022
+  height: 340,                          // chart height in pixels; width follows the page
+};
+
+/* =========================================================================
+   2. LOAD DATA
+   A standalone copy carries the CSV inside <script type="text/csv"
+   id="data-spending">, so it opens from a folder; otherwise it's fetched.
+   ========================================================================= */
+const inline = document.getElementById("data-spending");
+(inline ? Promise.resolve(inline.textContent) : d3.text(CONFIG.dataUrl))
+  .then(text => draw(prepare(text)))
+  .catch(err => { d3.select("#msg").text("The chart data could not load."); console.error(err); });
+
+/* =========================================================================
+   3. PREPARE DATA: only parses the file. Figures stay in millions here
+   and are shown in billions.
+   ========================================================================= */
+function prepare(text) {
+  const parseMonth = d3.timeParse("%Y-%m");
+  // Each CSV row becomes { date, nominal, value, status }:
+  //   date    "2026-10" → a Date for the first of that month
+  //   nominal Census's figure, millions of current ("as spent") dollars
+  //   value   the same, adjusted to October 2026 dollars: the figure the chart plots
+  //   status  "" for final months, or "Revised" / "Preliminary" as Census flags them
+  const data = d3.csvParse(text.trim(), r => ({
+    date: parseMonth(r.month), nominal: +r.nominal_musd, value: +r.adjusted_musd_oct2026, status: r.status,
+  }));
+  console.log(`${data.length} months, ${d3.timeFormat("%b %Y")(data[0].date)} to ${d3.timeFormat("%b %Y")(data.at(-1).date)}`);
+  window.dcSpending = { data };
+  return data;
+}
+
+/* =========================================================================
+   4. DRAW
+   ========================================================================= */
+function draw(data) {
+  d3.select("#msg").remove();
+  const svg = d3.select("#chart"), tip = d3.select("#tip");
+  const margin = { top: 28, right: 6, bottom: 28, left: 36 };
+  const fmtB = v => `$${d3.format(".1f")(v / 1000)}B`;     // millions → "$9.1B" (one decimal)
+  const fmtMonth = d3.timeFormat("%b %Y");
+
+  // ---- 4a. The highest month before ChatGPT, labeled on the chart
+  // Highest adjusted month before Nov. 30, 2022: September 2022, $1.4B
+  const peak = d3.greatest(data.filter(d => d.date < CONFIG.chatGPT), d => d.value);
+
+  // ---- 4b. Chart, redrawn whenever its width changes
+  function render() {
+    const width = svg.node().clientWidth, height = CONFIG.height, narrow = width < 520;
+    svg.attr("viewBox", `0 0 ${width} ${height}`).attr("height", height).selectAll("*").remove();
+
+    // x: month → pixels, first month to last. y: adjusted spending → height, from $0
+    // to the highest month, rounded up to a whole tick, so the area starts at zero
+    const x = d3.scaleTime().domain(d3.extent(data, d => d.date)).range([margin.left, width - margin.right]);
+    const y = d3.scaleLinear().domain([0, d3.max(data, d => d.value)]).nice().range([height - margin.bottom, margin.top]);
+
+    // Horizontal gridlines and y labels, in billions
+    svg.append("g").attr("class", "grid axis").attr("transform", `translate(${margin.left},0)`)
+      .call(d3.axisLeft(y).ticks(5).tickFormat(v => `$${v / 1000}B`).tickSize(-(width - margin.left - margin.right)).tickPadding(6))
+      .call(g => g.selectAll("line").attr("stroke", "var(--rule)"));
+    svg.append("text").attr("class", "ylab").attr("x", 0).attr("y", 12).text("Spending per month");
+
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${height - margin.bottom})`)
+      .call(d3.axisBottom(x).ticks(d3.timeYear.every(narrow ? 4 : 2)).tickFormat(d3.timeFormat("%Y")).tickSizeOuter(0));
+
+    // ChatGPT marker
+    const mx = x(CONFIG.chatGPT);
+    const mk = svg.append("g").attr("class", "marker").attr("transform", `translate(${mx},0)`);
+    mk.append("line").attr("y1", margin.top - 14).attr("y2", height - margin.bottom);
+    mk.append("text").attr("x", -5).attr("y", margin.top - 8).attr("text-anchor", "end").text(narrow ? "ChatGPT" : "ChatGPT released");
+
+    // Area and line. Months Census flags as revised or preliminary are dotted.
+    // The first flagged month splits the series: final months before it are solid,
+    // flagged months after it are dotted. The dotted part starts one month early
+    // so the two lines join with no gap.
+    const firstTentative = data.findIndex(d => d.status);
+    const solid = firstTentative < 0 ? data : data.slice(0, firstTentative);
+    const tentative = firstTentative < 0 ? [] : data.slice(firstTentative - 1);
+    const line = d3.line().x(d => x(d.date)).y(d => y(d.value));
+    // Shaded area under the whole series, from $0 up to each month's value
+    svg.append("path").attr("class", "area").attr("d", d3.area().x(d => x(d.date)).y0(y(0)).y1(d => y(d.value))(data));
+    svg.append("path").attr("class", "line").attr("d", line(solid));
+    if (tentative.length) svg.append("path").attr("class", "line tentative").attr("d", line(tentative));
+
+    // Callout on the pre-ChatGPT peak
+    const co = svg.append("g").attr("class", "callout").attr("transform", `translate(${x(peak.date)},${y(peak.value)})`);
+    co.append("circle").attr("r", 4);
+    co.append("text").attr("class", "halo").attr("x", -6).attr("y", -10).attr("text-anchor", "end").text(`${fmtB(peak.value)}, ${d3.timeFormat("%b. %Y")(peak.date)}`);
+
+    // Crosshair and tooltip, by nearest month
+    const cross = svg.append("g").attr("class", "cross").style("display", "none");
+    cross.append("line").attr("y1", margin.top).attr("y2", height - margin.bottom);
+    const dot = cross.append("circle").attr("r", 4.5);
+    // Finds the month nearest the pointer's date (x.invert turns pixels back into a date)
+    const bisect = d3.bisector(d => d.date).center;
+    svg.append("rect").attr("x", margin.left).attr("y", margin.top).attr("width", width - margin.left - margin.right)
+      .attr("height", height - margin.top - margin.bottom).attr("fill", "transparent")
+      .on("pointermove", event => {
+        const d = data[bisect(data, x.invert(d3.pointer(event)[0]))];
+        const cx = x(d.date), cy = y(d.value);
+        cross.style("display", null).attr("transform", `translate(${cx},0)`); dot.attr("cy", cy);
+        // Tooltip: the month, adjusted value, as-spent value and any Census status flag
+        tip.html(`<b>${fmtMonth(d.date)}</b><br>${fmtB(d.value)} in Oct. 2026 dollars<br><span>${fmtB(d.nominal)} as spent${d.status ? ` · ${d.status}` : ""}</span>`).style("display", "block");
+        const box = document.getElementById("wrap").getBoundingClientRect(), t = tip.node();
+        tip.style("left", `${Math.max(0, Math.min(box.width - t.offsetWidth, cx - t.offsetWidth / 2))}px`)
+           .style("top", `${Math.max(0, cy - t.offsetHeight - 14)}px`);
+      })
+      .on("pointerleave", () => { cross.style("display", "none"); tip.style("display", "none"); });
+  }
+  new ResizeObserver(render).observe(svg.node());
+
+  // ---- 4c. Rows for the viewer's "export" feature: every month, both dollar figures and the status
+  addEventListener("claude:export", e => e.detail.setRows("#chart", data.map(d => ({
+    Month: d3.timeFormat("%Y-%m")(d.date), "Spending, $ millions (Oct. 2026 dollars)": d.value, "Spending, $ millions (as spent)": d.nominal, Status: d.status,
+  }))));
+}
+
+/* =========================================================================
+   5. EMBED HEIGHT: tells the host page how tall this chart is
+   ========================================================================= */
+new ResizeObserver(() => {
+  try { parent.postMessage({ type: "dc-spend:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+}).observe(document.querySelector(".viz"));
+}
+</script>
+</body>
+</html>
