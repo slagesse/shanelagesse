@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">   <!-- password-protected draft: keep out of search engines -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Data center construction has soared since ChatGPT — The Ledgerline</title>
+<title>AI data center buildout: an explosive past and uncertain future — The Ledgerline</title>
 <meta name="claude:search" content="A data journalism story on U.S. data center growth since ChatGPT and growing local pushback, with an animated US map of zoning restrictions, a Loudoun County buildings-per-year chart, and an animated map of Virginia data center projects.">
 <style>
   :root{
@@ -176,8 +176,8 @@
   <article>
     <div class="kicker">Tech · Interactive</div>
     <!-- Working headline, dek and key points, drawn from the story below -->
-    <h1 class="headline">Data center construction has soared since ChatGPT. Local pushback is growing with it</h1>
-    <p class="dek">Spending on new U.S. data centers has more than sextupled since late 2022, even as more communities restrict where they can go. In Loudoun County, Virginia, the world’s largest hub, the debate has shifted from tax revenue to limits.</p>
+    <h1 class="headline">AI data center buildout: an explosive past and uncertain future</h1>
+    <p class="dek">From a swift buildout at the start of the AI boom to rising costs, souring public sentiment and legal restrictions threaten the industry’s momentum.</p>
 
     <div class="keypoints">
       <h4>Key points</h4>
@@ -308,10 +308,11 @@
   addEventListener('message',e=>{
     const m=e.data&&typeof e.data.type==='string'&&e.data.type.match(/^(dc-[a-z]+):height$/);
     if(!m)return;const f=document.getElementById(m[1]);if(!f)return;
+    if(e.data.ready===false)return;   // still loading: wait for the drawn graphic's height
     const h=Math.ceil(e.data.height);
     const now=performance.now(),d=done[m[1]];
-    // Accept heights for 3 seconds after a graphic first reports (fonts and data
-    // settling), then hold that height until the page width changes
+    // Accept heights for 3 seconds after a graphic first reports itself drawn
+    // (fonts settling), then hold that height until the page width changes
     if(d&&(d.h===h||(now-d.t>3000&&innerWidth===lastW)))return;
     done[m[1]]={h,t:d?d.t:now};f.style.setProperty('height',h+'px','important');
   });
