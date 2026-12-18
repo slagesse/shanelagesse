@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data center restrictions map</title>
+<meta name="claude:search" content="An embeddable D3 map of US local data center bans, moratoriums and zoning ordinances, drawn over county and state lines. Press play or drag the scrubber to watch measures appear from 2022 on, filter by type, and hover dots for details and sources. A newsroom dot map with a timeline histogram.">
+<style>
+/* ---- Design tokens: matched to the Ledgerline article template ---- */
+:root{
+  color-scheme:light;
+  --ink:#16181d; --ink-2:#3b404a; --muted:#6b7280; --rule:#e5e7eb;
+  --bg:#ffffff; --panel:#f6f7f9; --brand:#0f2a2e; --accent:#e8a33d; --teal:#0e7490;
+  /* Key colors, one per measure type, from the scheme #ae2012 / #0a9396 /
+     #ee9b00 / #e9d8a6. Ordinances use a deeper shade of the teal; "Other"
+     (6 measures) is a warm gray. Checked for color-blind separation. */
+  --c-ban:#ae2012; --c-mor:#0a9396; --c-cur:#ee9b00; --c-ord:#005f73; --c-oth:#8a8170;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}   /* never scroll inside the frame */
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.viz{padding:16px 18px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Key figures (below the scrubber) ---- */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:12px;border-top:1px solid var(--rule);margin-top:12px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font:800 30px/1.1 var(--sans);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--muted);line-height:1.3}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs b{font-size:26px}}
+
+/* ---- Filters ---- */
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+/* Each button is outlined in its type's color (set as --c in the script);
+   turned off, the outline goes gray */
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;
+  border:1.5px solid var(--c);background:#fff;cursor:pointer;
+  font-size:14px;color:var(--ink);font-weight:600;transition:border-color .15s}
+.chip:hover{box-shadow:inset 0 0 0 1px var(--c)}
+.chip i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.chip small{color:var(--muted);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;display:inline-block;width:3.4ch;text-align:left}
+.chip[aria-pressed=false]{background:#fff;border-color:var(--rule);color:var(--muted);text-decoration:line-through}
+.chip[aria-pressed=false] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+.chip[aria-pressed=false] small{color:var(--muted)}
+.tgs{display:flex;flex-wrap:wrap;gap:0 18px}
+.tgs label{display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.tgs input{width:16px;height:16px;accent-color:var(--brand)}
+
+/* ---- Map ---- */
+.mapwrap{position:relative;margin-top:4px}
+#map{width:100%;height:auto;display:block}
+.nation{fill:var(--panel)}
+.counties{fill:none;stroke:#e4e7eb;stroke-width:.5;stroke-linejoin:round}
+.states{fill:none;stroke:#cdd2d8;stroke-width:.9;stroke-linejoin:round}
+.state-fill{fill:transparent}
+/* Hidden until its measure is enacted; color comes from the measure type */
+.county-fill{fill-opacity:0;stroke-opacity:0}
+.county-fill.active{fill-opacity:.55;cursor:pointer}
+.county-fill.expired{fill-opacity:.15;cursor:pointer}
+.county-fill.hover{stroke:var(--ink)!important;stroke-opacity:1;stroke-width:1.6}
+/* Expired county and state measures: an outline in the type's color, drawn
+   above the base map's lines so the gray lines can't hide it */
+.outline{fill:none;stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none;display:none}
+.outline.on{display:inline}
+.county-fill.new{animation:pop .5s ease-out}
+.key{font-size:13px;color:var(--muted);align-self:center}
+/* Lines and dot outlines keep the same on-screen width at any zoom */
+.counties,.states,.dot,.county-fill,.outline{vector-effect:non-scaling-stroke}
+#map{cursor:grab}
+#map:active{cursor:grabbing}
+/* Bottom left, its bottom edge level with the southern tip of Florida (y ≈ 590 of 610), clear of Maine */
+.zoom{position:absolute;bottom:3.3%;left:6px;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:6px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(15,42,46,.08)}
+.zoom button{width:36px;height:36px;border:0;background:#fff;font-size:20px;line-height:1;color:var(--ink);cursor:pointer}
+.zoom button+button{border-top:1px solid var(--rule)}
+.zoom button:hover{background:var(--panel)}
+.zoom button:disabled{color:#c2c7cd;cursor:default;background:#fff}
+.zoom #zoomReset{font-size:17px}
+.dot{stroke:#fff;stroke-width:.8;cursor:pointer}
+.dot.expired{fill:none!important;stroke-width:1.4}
+.dot.hover{stroke:var(--ink);stroke-width:2}
+.dot.new{animation:pop .5s ease-out}
+@keyframes pop{from{opacity:.2}}
+.tip{position:absolute;max-width:290px;background:#fff;border:1px solid var(--rule);border-top:3px solid var(--ink);padding:10px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 6px 20px rgba(15,42,46,.14);display:none;z-index:2}
+.tip h3{margin:0 0 4px;font:800 16px/1.2 var(--sans)}
+.tip .k{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px}
+.tip .k i{width:9px;height:9px;border-radius:50%}
+.tip p{margin:4px 0 0;color:var(--ink-2)}
+.tip a{color:var(--teal);font-weight:800;text-decoration:none}
+.tip a:hover{text-decoration:underline}
+
+/* ---- Timeline: histogram and scrubber share one column so dates line up ---- */
+.tl{position:relative;margin-top:4px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}
+#hist{grid-column:2;width:100%;height:96px;display:block;overflow:visible}
+#hist .bar-m{fill:var(--teal);opacity:.25}
+#hist .bar-m.on{opacity:1}
+#hist .bar-m.hover{fill:var(--ink)}
+#hist .hit-m{fill:transparent;cursor:default}
+.histtip{pointer-events:none;white-space:nowrap;padding:6px 10px}   /* the month's count, over the hovered bar */
+.histtip b{display:block;font-size:13px}
+#hist .axis text{font:13px var(--sans);fill:var(--muted)}
+#hist .axis path,#hist .axis line{stroke:#c9ced4}
+#hist .marker line{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+#hist .marker text{font:800 13px var(--sans);fill:var(--ink-2)}
+/* Current month and year, on the same line as the marker's label */
+#hist .now{font:800 22px var(--sans);letter-spacing:-.3px;fill:var(--brand);font-variant-numeric:tabular-nums}
+#hist .now.halo{stroke:#fff;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:15px;cursor:pointer}
+.play:hover{background:#163c41}
+/* Scrubber: hollow ball on a thin track; the part already played is dark */
+#scrub{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--p:100%}
+#scrub::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),#c9ced4 var(--p))}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#fff;border:2.5px solid var(--brand);box-sizing:border-box}
+#scrub::-moz-range-track{height:4px;border-radius:2px;background:#c9ced4}
+#scrub::-moz-range-progress{height:4px;border-radius:2px;background:var(--brand)}
+#scrub::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:2.5px solid var(--brand);box-sizing:border-box}
+#scrub:focus-visible{outline:none}
+#scrub:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(14,116,144,.35)}
+#scrub:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px rgba(14,116,144,.35)}
+.msg{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="viz">
+  <div class="bar" id="chips" role="group" aria-label="Measure types"></div>
+  <div class="tgs">
+    <label><input type="checkbox" id="showExpired" checked> Show expired moratoriums as outlines</label>
+    <span class="key">Dots are cities, towns and tribal nations. Shaded areas are county-wide or statewide measures. At the state and federal level, only moratoriums are tracked.</span>
+  </div>
+  <div class="mapwrap" id="mapwrap">
+    <svg id="map" viewBox="0 0 975 610" role="img" aria-label="US map of local data center restrictions">
+      <g id="zoomLayer"><g id="basemap"></g><g id="stateFills"></g><g id="countyFills"></g><g id="lines"></g><g id="outlines"></g><g id="dots"></g></g>
+    </svg>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="zoomReset" aria-label="Reset zoom" title="Show the whole country">⟲</button>
+    </div>
+    <div class="tip" id="tip" role="tooltip"></div>
+    <p class="msg" id="msg">Loading map…</p>
+  </div>
+  <div class="tl">
+    <svg id="hist" aria-hidden="true"></svg>
+    <div class="tip histtip" id="histTip" role="tooltip"></div>
+    <button class="play" id="play" aria-label="Play">▶</button>
+    <input type="range" id="scrub" min="0" value="0" aria-label="Date">
+  </div>
+  <div class="figs" id="figs" aria-live="polite"></div>
+</div>
+
+<!-- Libraries: D3 v7 and topojson-client, pinned versions -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+/* =========================================================================
+   1. CONFIGURATION
+   Everything you might need to check or change is in this block.
+   ========================================================================= */
+const CONFIG = {
+  // Data files, served by the site's server from stories/datacenters/data/.
+  // local-restrictions.csv: one row per policy-sheet row, with its Census match in
+  // the census_* columns (made from FracTracker's sheet and the location review).
+  policiesUrl: "../data/local-restrictions.csv",
+  // us-atlas 3.0.1, pre-projected to Albers USA at 975 x 610 pixels.
+  // Built by the us-atlas project from Census Bureau cartographic boundaries.
+  usAtlasUrl: "../data/counties-albers-10m.json",   // map geometry (shapes), kept as JSON
+
+  // Timeline range. Measures enacted before START are already on the
+  // map at the first frame (one record: Missoula County, MT, 2019).
+  start: new Date(2022, 0, 1),
+  end: new Date(2026, 11, 17),          // last date in the data
+  gpt4Launch: new Date(2023, 2, 14),     // OpenAI released GPT-4 on Mar 14, 2023
+
+  // Playback: one week per step, about 1 year every 2 seconds.
+  msPerWeek: 2000 / 52,
+
+  // Measure types: label, CSS color variable, and order in the filters.
+  types: [
+    { key: "Ban",                label: "Bans",                color: "var(--c-ban)" },
+    { key: "Moratorium",         label: "Moratoriums",         color: "var(--c-mor)" },
+    { key: "Curative amendment", label: "Curative amendments", color: "var(--c-cur)" },
+    { key: "Ordinance",          label: "Zoning ordinances",   color: "var(--c-ord)" },
+    { key: "Other",              label: "Other",               color: "var(--c-oth)" },
+  ],
+  // Types that end on their expiration date (shown as rings afterwards).
+  // Bans and ordinances are permanent unless repealed.
+  expiringTypes: new Set(["Moratorium", "Curative amendment", "Other"]),
+};
+
+// The us-atlas Albers file was projected with exactly this projection.
+// Using it for the dots puts each latitude/longitude on the same pixels
+// as the county and state lines.
+const projection = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+const path = d3.geoPath();             // no projection: the base map is already projected
+const colorOf = new Map(CONFIG.types.map(t => [t.key, t.color]));
+const fmtDay = d3.timeFormat("%b %-d, %Y");
+const fmtMonth = d3.timeFormat("%b %Y");
+const parseDay = d3.timeParse("%Y-%m-%d");
+
+/* =========================================================================
+   2. LOAD DATA
+   ========================================================================= */
+// Turns one CSV row (all text) into the record the map uses. A blank cell
+// becomes null; numbers become numbers. GEOIDs stay text, because their
+// leading zeros matter ("0203000"). The census_* columns are regrouped into
+// one census object.
+const nul = v => (v === "" ? null : v);
+const policyRow = r => ({
+  row: +r.row, place: r.place, state: r.state, searchableLocation: r.searchableLocation,
+  measureType: r.measureType, status: r.status,
+  enacted: nul(r.enacted), duration: nul(r.duration), expires: nul(r.expires),   // dates as "YYYY-MM-DD"
+  source: nul(r.source), notes: nul(r.notes),
+  census: { name: r.census_name, type: r.census_type, county: nul(r.census_county), geoid: r.census_geoid,
+            lat: +r.census_lat, lon: +r.census_lon, matchedBy: r.census_matchedBy },
+});
+// Both files are fetched from the server at page load
+Promise.all([d3.csv(CONFIG.policiesUrl, policyRow), d3.json(CONFIG.usAtlasUrl)])
+  .then(([raw, us]) => start(prepare(raw), us))
+  .catch(err => {
+    d3.select("#msg").text("The map data could not load.");
+    console.error(err);
+  });
+
+/* =========================================================================
+   3. PREPARE DATA
+   The only changes made here: dates become Date objects, and each
+   record's Census latitude/longitude is projected to map pixels.
+   ========================================================================= */
+function prepare(raw) {
+  const records = raw.map(r => {
+    const [x, y] = projection([r.census.lon, r.census.lat]) ?? [NaN, NaN];
+    return {
+      ...r,
+      enactedDate: r.enacted ? parseDay(r.enacted) : null,
+      expiresDate: r.expires ? parseDay(r.expires) : null,
+      isState: r.census.type === "State",
+      // Each county appears at most once in the data (checked: 339 counties,
+      // 339 records), so a county-level measure can color the whole county.
+      isCounty: r.census.type === "County",
+      stateFips: r.census.type === "State" ? r.census.geoid : null,
+      x, y,
+      // Only enacted measures with a date are drawn. Proposed, defeated and
+      // canceled records (and 4 enacted ones with no date) stay in the data
+      // but are never shown.
+      dated: r.status === "Enacted" && !!r.enacted,
+    };
+  });
+
+  // A few places share one Census point (a city and its township, say).
+  // Nudge later dots at the same spot onto a small spiral so each can be
+  // hovered. This moves a dot at most a few pixels; lat/lon are unchanged.
+  d3.groups(records.filter(r => !r.isState && !r.isCounty), r => `${Math.round(r.x / 2.5)},${Math.round(r.y / 2.5)}`)
+    .forEach(([, group]) => group.forEach((r, i) => {
+      const angle = i * 2.4, radius = 1.6 * Math.sqrt(i);
+      r.x += radius * Math.cos(angle);
+      r.y += radius * Math.sin(angle);
+    }));
+
+  // Checks you can read in the browser console.
+  const unplaced = records.filter(r => !r.isState && !Number.isFinite(r.x));
+  console.table(d3.rollup(records, v => v.length, r => r.measureType, r => r.status));
+  console.log(`${records.length} records loaded; ${records.filter(r => r.dated).length} on the timeline; ${unplaced.length} could not be placed`, unplaced);
+  window.dcMap = { records };          // inspect any record: dcMap.records.find(r => r.row === 418)
+  return records.filter(r => r.isState || Number.isFinite(r.x));
+}
+
+/* =========================================================================
+   4. DRAW: base map, dots, timeline, and the update loop
+   ========================================================================= */
+function start(records, us) {
+  d3.select("#msg").remove();
+
+  // ---- 4a. Base map: nation fill, then (above the shading layers) county
+  // lines inside each state and state lines
+  d3.select("#basemap").append("path").attr("class", "nation")
+    .attr("d", path(topojson.feature(us, us.objects.nation)));
+  const base = d3.select("#lines");
+  base.append("path").attr("class", "counties")
+    // Interior county borders only: shared by two counties in the same state
+    // (the first two digits of a county's FIPS id are its state).
+    .attr("d", path(topojson.mesh(us, us.objects.counties, (a, b) => a !== b && (a.id / 1000 | 0) === (b.id / 1000 | 0))));
+  base.append("path").attr("class", "states")
+    .attr("d", path(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
+
+  // ---- 4b. State shapes, shaded when a state-level measure is in effect
+  // One path per state (all 50 + D.C.); fill is set in update() from the state-level records
+  const stateFill = d3.select("#stateFills").selectAll("path")
+    .data(topojson.feature(us, us.objects.states).features)
+    .join("path").attr("class", "state-fill").attr("d", path);
+
+  const tip = d3.select("#tip"), wrap = document.getElementById("mapwrap");
+  let pinned = null;
+
+  // ---- 4b2. County shapes for county-level measures, joined on the
+  // county's 5-digit FIPS code (the Census GEOID is the same code)
+  // Lookup: county FIPS code → its dated county-level record
+  const countyRecord = new Map(records.filter(r => r.isCounty && r.dated).map(r => [r.census.geoid, r]));
+  // Only counties that have a record get a shape; each is colored by its measure type
+  const countyFill = d3.select("#countyFills").selectAll("path")
+    .data(topojson.feature(us, us.objects.counties).features.filter(f => countyRecord.has(f.id)))
+    .join("path").attr("class", "county-fill").attr("d", path)
+    .style("fill", f => colorOf.get(countyRecord.get(f.id).measureType))
+    .style("stroke", f => colorOf.get(countyRecord.get(f.id).measureType));
+
+  // ---- 4b3. Outlines for county and state measures, shown once they expire
+  // Lookup: state FIPS code → its dated statewide record
+  const stateRecord = new Map(records.filter(r => r.isState && r.dated).map(r => [r.stateFips, r]));
+  // One outline per county or state record ({ f: shape, r: record }), drawn in the record's type color
+  const outline = d3.select("#outlines").selectAll("path")
+    .data([
+      ...topojson.feature(us, us.objects.counties).features.filter(f => countyRecord.has(f.id)).map(f => ({ f, r: countyRecord.get(f.id) })),
+      ...topojson.feature(us, us.objects.states).features.filter(f => stateRecord.has(f.id)).map(f => ({ f, r: stateRecord.get(f.id) })),
+    ])
+    .join("path").attr("class", "outline").attr("d", d => path(d.f))
+    .style("stroke", d => colorOf.get(d.r.measureType));
+
+  // ---- 4c. One circle per dated record that isn't a state or a county
+  // (cities, towns, townships and tribal nations), keyed by policy-sheet row,
+  // placed at its projected Census point and colored by measure type.
+  // All start hidden; update() shows the ones in effect on the chosen date.
+  const dot = d3.select("#dots").selectAll("circle")
+    .data(records.filter(r => !r.isState && !r.isCounty && r.dated), r => r.row)
+    .join("circle")
+      .attr("class", "dot")
+      .attr("cx", r => r.x).attr("cy", r => r.y)
+      .style("fill", r => colorOf.get(r.measureType))
+      .attr("display", "none");
+
+  // Dot size: bigger on narrow screens (the SVG scales down), and divided
+  // by the zoom level so dots stay the same size on screen when zoomed in.
+  let zoomK = 1, screenK = 1;
+  // Dots don't encode a quantity: every measure is the same size, bans slightly larger
+  const sizeDots = () => dot.attr("r", r => (r.measureType === "Ban" ? 4.2 : 3.6) * screenK / zoomK);
+  new ResizeObserver(() => {
+    screenK = Math.max(1, Math.min(2.2, 760 / document.getElementById("map").clientWidth));
+    sizeDots();
+  }).observe(document.getElementById("map"));
+
+  // ---- 4c2. Zoom and pan
+  // Buttons zoom by 2x; drag pans once zoomed in. Scroll-wheel zoom needs
+  // Ctrl/⌘ (or a trackpad pinch) so the page still scrolls normally, and
+  // on touch screens two fingers pinch and pan while one finger scrolls.
+  const svg = d3.select("#map"), layer = d3.select("#zoomLayer");
+  const zoom = d3.zoom()
+    .scaleExtent([1, 12])
+    .translateExtent([[0, 0], [975, 610]])     // can't pan the map out of view
+    .filter(event => {
+      if (event.type === "wheel") return event.ctrlKey || event.metaKey;
+      if (event.type.startsWith("touch")) return event.touches.length > 1;
+      return !event.button;                      // left mouse button only
+    })
+    .on("zoom", ({ transform }) => {
+      layer.attr("transform", transform);
+      zoomK = transform.k;
+      sizeDots();
+      d3.select("#zoomOut").property("disabled", zoomK <= 1);
+      d3.select("#zoomReset").property("disabled", zoomK <= 1);
+      d3.select("#zoomIn").property("disabled", zoomK >= 12);
+      tip.style("display", "none"); pinned = null;
+    });
+  svg.call(zoom).on("dblclick.zoom", null)       // no double-click zoom (it fights with dot clicks)
+     .style("touch-action", "pan-y");            // one finger still scrolls the page
+  d3.select("#zoomIn").on("click", () => svg.transition().duration(300).call(zoom.scaleBy, 2));
+  d3.select("#zoomOut").on("click", () => svg.transition().duration(300).call(zoom.scaleBy, 0.5));
+  d3.select("#zoomReset").on("click", () => svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity));
+  d3.selectAll("#zoomOut,#zoomReset").property("disabled", true);
+
+  // ---- 4d. Timeline histogram: enacted measures per month
+  // The scrubber's value is a week number: 0 = START, `weeks` = END
+  const weeks = d3.timeWeek.count(CONFIG.start, CONFIG.end);
+  const scrub = d3.select("#scrub").attr("max", weeks).property("value", weeks);
+  const dateAt = w => (w >= weeks ? CONFIG.end : d3.timeWeek.offset(CONFIG.start, w));
+  // One bar per calendar month from START through END's month
+  const months = d3.timeMonth.range(CONFIG.start, d3.timeMonth.offset(CONFIG.end, 1));
+  // Bars count measures enacted from START on. The one earlier measure is
+  // on the map from the first frame but has no bar.
+  const perMonth = d3.rollup(records.filter(r => r.dated && r.enactedDate >= CONFIG.start),
+                             v => v.length, r => +d3.timeMonth.floor(r.enactedDate));   // month start (ms) → count
+  const hist = d3.select("#hist");
+  const thumbInset = 8;                // the scrubber's handle can't reach its very edges
+  function drawHistogram() {
+    const width = hist.node().clientWidth, height = 96, axisH = 20, labelY = 12;
+    // x: date → pixels, lined up with the scrubber below. y: count → bar height, from 0 to the busiest month
+    const x = d3.scaleTime().domain([CONFIG.start, CONFIG.end]).range([thumbInset, width - thumbInset]);
+    const y = d3.scaleLinear().domain([0, d3.max(perMonth.values())]).range([height - axisH, 4]);
+    hist.selectAll("*").remove();
+    hist.append("g").selectAll("rect").data(months).join("rect")
+      .attr("class", "bar-m")
+      .attr("x", m => x(m) + 1)
+      .attr("width", m => Math.max(1, x(d3.timeMonth.offset(m, 1)) - x(m) - 2))
+      .attr("y", m => y(perMonth.get(+m) ?? 0))           // months with no measures get a zero-height bar
+      .attr("height", m => y(0) - y(perMonth.get(+m) ?? 0));
+    hist.append("g").attr("class", "axis").attr("transform", `translate(0,${height - axisH})`)
+      .call(d3.axisBottom(x).ticks(d3.timeYear.every(1)).tickFormat(d3.timeFormat("%Y")).tickSizeOuter(0));
+    const markerX = x(CONFIG.gpt4Launch);
+    const mk = hist.append("g").attr("class", "marker").attr("transform", `translate(${markerX},0)`);
+    mk.append("line").attr("y1", 0).attr("y2", height - axisH);
+    const mkText = mk.append("text").attr("x", 5).attr("y", labelY).attr("dominant-baseline", "central")
+      .text(width < 480 ? "GPT-4" : "GPT-4 launches");    // shorter on phones so the date fits beside it
+
+    // Month and year, vertically centered on the marker's label. It sits
+    // left of the marker line when it fits (wide screens); on narrow
+    // screens it goes right of the label, with a white halo over the bars.
+    nowLabel = hist.append("text").attr("class", "now").attr("y", labelY).attr("dominant-baseline", "central")
+      .style("font-size", width < 480 ? "16px" : null)   // smaller on phones
+      .text("Sep 2026");                                 // a wide month, to measure the space it needs
+    const labelW = nowLabel.node().getComputedTextLength();
+    const fitsLeft = thumbInset + labelW + 10 <= markerX;
+    const rightX = Math.min(markerX + 5 + mkText.node().getComputedTextLength() + 14, width - thumbInset - labelW);
+    nowLabel.attr("x", fitsLeft ? thumbInset : rightX).classed("halo", !fitsLeft);
+
+    // Hover boxes: an invisible target the full height and width of each month,
+    // on top of everything, so even a short or empty month is easy to point at.
+    // The box shows that month's count from perMonth, the same number as its bar.
+    const histTip = d3.select("#histTip");
+    const tlBox = () => document.querySelector(".tl").getBoundingClientRect();
+    hist.append("g").selectAll("rect").data(months).join("rect").attr("class", "hit-m")
+      .attr("x", m => x(m)).attr("width", m => Math.max(1, x(d3.timeMonth.offset(m, 1)) - x(m)))
+      .attr("y", 0).attr("height", height - axisH)
+      .on("pointerenter", (event, m) => {
+        const n = perMonth.get(+m) ?? 0;
+        hist.selectAll(".bar-m").classed("hover", b => +b === +m);
+        histTip.html(`<b>${fmtMonth(m)}</b>${n} measure${n === 1 ? "" : "s"} enacted`).style("display", "block");
+        // Centered over the bar, its bottom just above the bar's top, kept inside the graphic
+        const hb = hist.node().getBoundingClientRect(), tb = tlBox(), t = histTip.node();
+        const cx = hb.left - tb.left + x(m) + (x(d3.timeMonth.offset(m, 1)) - x(m)) / 2;
+        const top = hb.top - tb.top + y(n) - t.offsetHeight - 8;
+        histTip.style("left", `${Math.max(0, Math.min(tb.width - t.offsetWidth, cx - t.offsetWidth / 2))}px`)
+               .style("top", `${top}px`);
+      })
+      .on("pointerleave", () => { hist.selectAll(".bar-m").classed("hover", false); histTip.style("display", "none"); });
+  }
+  let nowLabel = null;
+  new ResizeObserver(() => { drawHistogram(); update(); }).observe(hist.node());
+
+  // ---- 4e. Filter chips and toggles
+  // The measure types currently switched on (all, to start); used by stateOf() in update()
+  const activeTypes = new Set(CONFIG.types.map(t => t.key));
+  const chips = d3.select("#chips").selectAll("button").data(CONFIG.types).join("button")
+    .attr("class", "chip").attr("aria-pressed", "true")
+    .style("--c", t => t.color)
+    .html(t => `<i></i>${t.label} <small></small>`)
+    .on("click", (event, t) => {
+      activeTypes.has(t.key) ? activeTypes.delete(t.key) : activeTypes.add(t.key);
+      d3.select(event.currentTarget).attr("aria-pressed", activeTypes.has(t.key));
+      update();
+    });
+  d3.select("#showExpired").on("change", update);
+
+  // ---- 4f. Update: decides what every record looks like on the current date
+  let playing = null, shownBefore = new Set();
+  function update() {
+    // Dark part of the scrubber track, up to the ball
+    scrub.node().style.setProperty("--p", `${100 * scrub.property("value") / scrub.attr("max")}%`);
+    const now = dateAt(+scrub.property("value"));       // the date the map is showing
+    const showExpired = d3.select("#showExpired").property("checked");
+
+    // State of each record on this date: "active", "expired" or null (hidden).
+    // allTypes = true ignores the type filter (used for the button counts).
+    const stateOf = (r, allTypes = false) => {
+      if (!r.dated || (!allTypes && !activeTypes.has(r.measureType))) return null;
+      if (r.enactedDate > now) return null;
+      const expired = CONFIG.expiringTypes.has(r.measureType) && r.expiresDate && r.expiresDate < now;
+      return expired ? (showExpired ? "expired" : null) : "active";
+    };
+
+    // Dots
+    dot.each(function (r) {
+      const s = stateOf(r), el = d3.select(this);
+      el.attr("display", s ? null : "none")
+        .classed("expired", s === "expired")
+        .classed("new", !!playing && s === "active" && !shownBefore.has(r.row))
+        // Expired measures become rings outlined in their type's color
+        .style("stroke", s === "expired" ? colorOf.get(r.measureType) : null);
+    });
+    // County shapes: shaded while active, outlined after expiring
+    countyFill.each(function (f) {
+      const r = countyRecord.get(f.id), st = stateOf(r);
+      d3.select(this)
+        .classed("active", st === "active").classed("expired", st === "expired")
+        .classed("new", !!playing && st === "active" && !shownBefore.has(r.row))
+        .attr("pointer-events", st ? null : "none");
+    });
+    // Remember what was active this frame, so next frame's newly enacted measures can flash ("new")
+    shownBefore = new Set(records.filter(r => stateOf(r) === "active").map(r => r.row));
+
+    // State-level measures shade their state while active, and keep a
+    // faint tint once expired (the outline is drawn in 4b3's layer)
+    stateFill.style("fill", f => {
+      const r = stateRecord.get(f.id), st = r && stateOf(r);
+      if (!st) return "transparent";
+      return `color-mix(in srgb, ${colorOf.get(r.measureType)} ${st === "active" ? 18 : 6}%, transparent)`;
+    });
+    outline.classed("on", d => stateOf(d.r) === "expired");
+
+    // Key figures and chip counts (dated, enacted measures up to this date)
+    // "Enacted to date" counts expired measures too, if shown; "in effect" counts only active ones
+    const onMap = records.filter(r => r.dated && ["active", "expired"].includes(stateOf(r)));
+    const count = d3.rollup(onMap, v => v.length, r => r.measureType);
+    d3.select("#figs").selectAll("div").data([
+      [onMap.length, "measures enacted to date"],
+      [onMap.filter(r => stateOf(r) === "active").length, "in effect on this date"],
+      [count.get("Ban") ?? 0, "outright bans"],
+      [new Set(onMap.map(r => r.state)).size, "states with a measure"],
+    ]).join("div").html(([n, label]) => `<b>${n.toLocaleString()}</b><span>${label}</span>`);
+    // Button counts don't depend on which buttons are on, so a turned-off
+    // type still shows how many measures it has by this date.
+    const countAll = d3.rollup(records.filter(r => ["active", "expired"].includes(stateOf(r, true))), v => v.length, r => r.measureType);
+    chips.select("small").text(t => countAll.get(t.key) ?? 0);
+
+    // Timeline: months up to now are fully colored
+    hist.selectAll(".bar-m").classed("on", m => m <= now);
+    nowLabel?.text(fmtMonth(now));
+  }
+
+  // ---- 4g. Playback at a constant rate
+  const playBtn = d3.select("#play");
+  function stop() {
+    clearTimeout(playing); playing = null;
+    playBtn.text("▶").attr("aria-label", "Play");
+  }
+  function step() {
+    const w = +scrub.property("value") + 1;
+    if (w > weeks) return stop();
+    scrub.property("value", w); update();
+    playing = setTimeout(step, CONFIG.msPerWeek);
+  }
+  playBtn.on("click", () => {
+    if (playing) return stop();
+    if (+scrub.property("value") >= weeks) { scrub.property("value", 0); shownBefore = new Set(); }
+    playBtn.text("❚❚").attr("aria-label", "Pause");
+    playing = setTimeout(step, 50);
+  });
+  scrub.on("input", () => { stop(); update(); });
+
+  // ---- 4h. Tooltip (hover; tap or click pins it)
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Fields shown, all straight from the record: place, state, type, status,
+  // enacted/expiration dates and duration, notes (cut at 200 characters) and source link.
+  // Text is escaped first, because it comes from the spreadsheet.
+  function showTip(event, r) {
+    tip.html(
+      `<h3>${esc(r.place)}, ${esc(r.state)}</h3>` +
+      `<div class="k"><i style="background:${colorOf.get(r.measureType)}"></i>${esc(r.measureType)} · ${esc(r.status)}</div>` +
+      (r.enacted ? `<p>Enacted ${fmtDay(r.enactedDate)}${r.expires ? ` · expires ${fmtDay(r.expiresDate)}` : ""}${r.duration ? ` · ${esc(r.duration)}` : ""}</p>` : "") +
+      (r.notes ? `<p>${esc(r.notes.length > 200 ? r.notes.slice(0, 200) + "…" : r.notes)}</p>` : "") +
+      (/^https?:/.test(r.source ?? "") ? `<p><a href="${esc(r.source)}" target="_blank" rel="noopener">Read the source →</a></p>` : "")
+    ).style("display", "block");
+    const box = wrap.getBoundingClientRect(), t = tip.node();
+    const px = event.clientX - box.left, py = event.clientY - box.top;
+    // Above the pointer if it fits; otherwise beside it, kept inside the map,
+    // so a tooltip never sticks out of the frame and adds a scrollbar
+    const above = py - t.offsetHeight - 12 >= 0;
+    const left = above ? px + 14 : (px + 18 + t.offsetWidth <= box.width ? px + 18 : px - 18 - t.offsetWidth);
+    tip.style("left", `${Math.max(4, Math.min(box.width - t.offsetWidth - 4, left))}px`)
+       .style("top", `${above ? py - t.offsetHeight - 12 : Math.max(4, Math.min(box.height - t.offsetHeight - 4, py - t.offsetHeight / 2))}px`);
+  }
+  dot.on("pointerover", function (event, r) { if (pinned == null) { d3.select(this).classed("hover", true); showTip(event, r); } })
+     .on("pointerout", function () { d3.select(this).classed("hover", false); if (pinned == null) tip.style("display", "none"); })
+     .on("click", (event, r) => { pinned = r.row; showTip(event, r); event.stopPropagation(); });
+  countyFill
+     .on("pointerover", function (event, f) { if (pinned == null) { d3.select(this).classed("hover", true); showTip(event, countyRecord.get(f.id)); } })
+     .on("pointerout", function () { d3.select(this).classed("hover", false); if (pinned == null) tip.style("display", "none"); })
+     .on("click", (event, f) => { pinned = f.id; showTip(event, countyRecord.get(f.id)); event.stopPropagation(); });
+  d3.select(document).on("click", event => { if (!event.target.closest(".tip")) { pinned = null; tip.style("display", "none"); } });
+
+  // ---- 4i. Rows for the viewer's "export" feature: every record, shown or not,
+  // with its location match, so the map's data can be downloaded as a table
+  addEventListener("claude:export", e => e.detail.setRows("#map", records.map(r => ({
+    Row: r.row, Place: r.place, State: r.state, Type: r.measureType, Status: r.status,
+    Enacted: r.enacted ?? "", Expires: r.expires ?? "", "Census record": r.census.name, GEOID: r.census.geoid,
+    Latitude: r.census.lat, Longitude: r.census.lon, Source: r.source ?? "",
+  }))));
+
+  update();
+}
+
+/* =========================================================================
+   5. EMBED HEIGHT
+   Tells the host page how tall this map is, so its iframe can fit it.
+   ========================================================================= */
+new ResizeObserver(() => {
+  try { parent.postMessage({ type: "dc-map:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+}).observe(document.querySelector(".viz"));
+}
+</script>
+</body>
+</html>

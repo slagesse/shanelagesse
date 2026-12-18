@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const { MOUNT: STORY_MOUNT, storyRouter, blocksStaticPath } = require('./story-auth');
 
 const app = express();
 const PORT = process.env.PORT || 2121;
@@ -13,8 +14,13 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve static files from the current directory
-app.use(express.static(__dirname));
+// Password-protected data center story (pages and data): see story-auth.js
+app.use(STORY_MOUNT, storyRouter());
+
+// Serve static files from the current directory, except the stories/ folder,
+// which is only reachable through the password check above
+const staticFiles = express.static(__dirname);
+app.use((req, res, next) => (blocksStaticPath(req) ? res.status(404).end() : staticFiles(req, res, next)));
 
 // API endpoint to list graphics images
 app.get('/api/graphics', (req, res) => {

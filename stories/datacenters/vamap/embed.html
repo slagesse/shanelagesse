@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virginia data centers map (Cleanview)</title>
+<meta name="claude:search" content="An embeddable D3 map of Virginia data centers tracked by Cleanview, sized by planned power capacity and colored by status. Press play or drag the scrubber to watch projects appear on their first date on record, from before 2010 to December 2026, with zoom to Loudoun County.">
+<style>
+/* ---- Design tokens: same as the first map (Ledgerline article template) ---- */
+:root{
+  color-scheme:light;
+  --ink:#16181d; --ink-2:#3b404a; --muted:#6b7280; --rule:#e5e7eb;
+  --bg:#ffffff; --panel:#f6f7f9; --brand:#0f2a2e; --accent:#e8a33d; --teal:#0e7490;
+  /* Status colors, from the first map's key colors. Checked for color-blind
+     separation against the map background. */
+  --c-op:#0a9396; --c-uc:#ee9b00; --c-pl:#ae2012;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}   /* never scroll inside the frame */
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.viz{padding:16px 18px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Key figures (below the scrubber) ---- */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:12px;border-top:1px solid var(--rule);margin-top:12px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font:800 30px/1.1 var(--sans);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--muted);line-height:1.3}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs b{font-size:26px}}
+
+/* ---- Filters ---- */
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;
+  border:1.5px solid var(--c);background:#fff;cursor:pointer;
+  font-size:14px;color:var(--ink);font-weight:600;transition:border-color .15s}
+.chip:hover{box-shadow:inset 0 0 0 1px var(--c)}
+.chip i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.chip small{color:var(--muted);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;display:inline-block;width:3.4ch;text-align:left}
+.chip[aria-pressed=false]{background:#fff;border-color:var(--rule);color:var(--muted);text-decoration:line-through}
+.chip[aria-pressed=false] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+.key{font-size:13px;color:var(--muted);margin:2px 0 0;max-width:72ch}
+.tgs label{display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.tgs input{width:16px;height:16px;accent-color:var(--brand)}
+
+/* ---- Map ---- */
+.mapwrap{position:relative;margin-top:8px}
+#map{width:100%;height:auto;display:block;cursor:grab}
+#map:active{cursor:grabbing}
+.land{fill:#fff}
+.va{fill:var(--panel)}
+.loudoun{fill:#dde9ec;stroke:#005f73;stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}   /* Loudoun County, highlighted */
+.counties{fill:none;stroke:#e4e7eb;stroke-width:.6;stroke-linejoin:round}
+.states{fill:none;stroke:#e6e9ec;stroke-width:1;stroke-linejoin:round}
+.va-line{fill:none;stroke:#b4bbc3;stroke-width:1.3;stroke-linejoin:round}
+.statelabel{font:600 12px var(--sans);fill:#c4c9cf;letter-spacing:.06em;text-anchor:middle;pointer-events:none}
+.countylabel{font-weight:600;fill:var(--ink-2);text-anchor:middle;dominant-baseline:central;stroke:#fff;stroke-linejoin:round;paint-order:stroke;pointer-events:none}
+.counties,.states,.va-line,.dot{vector-effect:non-scaling-stroke}
+.dot{fill-opacity:.82;stroke:#fff;stroke-width:.8;cursor:pointer}
+.dot.canceled{fill:none!important;stroke-width:1.3;fill-opacity:0}
+.dot.hover{stroke:var(--ink);stroke-width:2;fill-opacity:1}
+.dot.new{animation:pop .6s ease-out}
+@keyframes pop{from{opacity:.15}}
+.zoom{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:6px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(15,42,46,.08)}
+.zoom button{width:36px;height:36px;border:0;background:#fff;font-size:20px;line-height:1;color:var(--ink);cursor:pointer}
+.zoom button+button{border-top:1px solid var(--rule)}
+.zoom button:hover{background:var(--panel)}
+.zoom button:disabled{color:#c2c7cd;cursor:default;background:#fff}
+.zoom #zoomReset{font-size:17px}
+/* Jump to Loudoun County, where most buildings are */
+.jump{position:absolute;top:6px;left:6px;min-height:36px;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;background:#fff;
+  font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(15,42,46,.08)}
+.jump:hover{background:var(--panel)}
+.size-key{position:absolute;left:6px;top:52px;font-size:12px;color:var(--muted);pointer-events:none}   /* under the zoom button, over West Virginia and Kentucky */
+.size-key svg{display:block}
+@media (max-width:560px){   /* the level map is short on phones, so the key goes under it */
+  .size-key{position:relative;left:auto;top:auto;margin-top:2px;height:64px}   /* fixed height: 1 GW circle at full view + labels */
+  .size-key svg{position:absolute;right:0;bottom:0}   /* when zoomed, the larger key grows up over the map, never changing the page height */
+}   /* the level map is short on phones */
+.size-key circle{fill:none;stroke:#8f979f;stroke-width:1}
+.size-key text{font:12px var(--sans);fill:var(--muted);stroke:#fff;stroke-width:3px;stroke-linejoin:round;paint-order:stroke}
+.tip{position:absolute;max-width:290px;background:#fff;border:1px solid var(--rule);border-top:3px solid var(--ink);padding:10px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 6px 20px rgba(15,42,46,.14);display:none;z-index:2}
+.tip h3{margin:0 0 4px;font:800 16px/1.2 var(--sans)}
+.tip .k{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px}
+.tip .k i{width:9px;height:9px;border-radius:50%}
+.tip p{margin:4px 0 0;color:var(--ink-2)}
+.tip a{color:var(--teal);font-weight:800;text-decoration:none}
+.tip a:hover{text-decoration:underline}
+.tip .fine{color:var(--muted);font-size:12.5px}
+
+/* ---- Timeline: histogram and scrubber share one column so years line up ---- */
+.tl{margin-top:4px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}
+#hist{grid-column:2;width:100%;height:96px;display:block;overflow:visible}
+#hist .bar-y{fill:var(--teal);opacity:.25}
+#hist .bar-y.on{opacity:1}
+#hist .axis text{font:13px var(--sans);fill:var(--muted)}
+#hist .axis path,#hist .axis line{stroke:#c9ced4}
+#hist .marker line{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+#hist .marker text{font:800 13px var(--sans);fill:var(--ink-2)}
+#hist .now{font:800 22px var(--sans);letter-spacing:-.3px;fill:var(--brand);font-variant-numeric:tabular-nums}
+#hist .now.halo{stroke:#fff;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:15px;cursor:pointer}
+.play:hover{background:#163c41}
+/* Scrubber: hollow ball on a thin track; the part already played is dark */
+#scrub{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--p:100%}
+#scrub::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),#c9ced4 var(--p))}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#fff;border:2.5px solid var(--brand);box-sizing:border-box}
+#scrub::-moz-range-track{height:4px;border-radius:2px;background:#c9ced4}
+#scrub::-moz-range-progress{height:4px;border-radius:2px;background:var(--brand)}
+#scrub::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:2.5px solid var(--brand);box-sizing:border-box}
+#scrub:focus-visible{outline:none}
+#scrub:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(14,116,144,.35)}
+#scrub:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px rgba(14,116,144,.35)}
+.msg{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="viz">
+  <div class="bar" id="chips" role="group" aria-label="Status"></div>
+  <div class="tgs"><label><input type="checkbox" id="showCanceled" checked> Show canceled projects as rings</label></div>
+  <p class="key">Each dot is a data center building or planned building, sized by its power capacity. Dots appear on the earliest date on record.</p>
+  <div class="mapwrap" id="mapwrap">
+    <svg id="map" role="img" aria-label="Map of Virginia data centers by status and first date on record">
+      <g id="zoomLayer"><g id="basemap"></g><g id="lines"></g><g id="dots"></g><g id="labels"></g></g>
+    </svg>
+    <button class="jump" id="jump">Zoom to Loudoun County</button>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="zoomReset" aria-label="Reset zoom" title="Show all of Virginia">⟲</button>
+    </div>
+    <div class="size-key" id="sizeKey" aria-hidden="true"></div>
+    <div class="tip" id="tip" role="tooltip"></div>
+    <p class="msg" id="msg">Loading map…</p>
+  </div>
+  <div class="tl">
+    <svg id="hist" aria-hidden="true"></svg>
+    <button class="play" id="play" aria-label="Play">▶</button>
+    <input type="range" id="scrub" min="0" value="0" aria-label="Date">
+  </div>
+  <div class="figs" id="figs" aria-live="polite"></div>
+</div>
+
+<!-- Libraries: D3 v7 and topojson-client, pinned versions -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+/* =========================================================================
+   1. CONFIGURATION
+   ========================================================================= */
+const CONFIG = {
+  // virginia-projects.csv, served by the site's server from stories/datacenters/data/:
+  // one row per building with coordinates, from "VA Data Centers with source
+  // dates.xlsx" (Cleanview's sheet plus the dates found for its sources).
+  projectsUrl: "../data/virginia-projects.csv",
+  // us-atlas 3.0.1, pre-projected to Albers USA at 975 x 610 pixels.
+  usAtlasUrl: "../data/counties-albers-10m.json",   // map geometry (shapes), kept as JSON
+
+  // Timeline. Projects first on record before START are on the map from the
+  // first frame (49 operating buildings, back to 1998).
+  start: new Date(2010, 0, 1),
+  end: new Date(2026, 11, 17),          // Cleanview's last update
+  gpt4Launch: new Date(2023, 2, 14),     // OpenAI released GPT-4 on Mar 14, 2023
+  msPerWeek: 2000 / 52 / 1.2,            // 1.2x the first map: about 1 year every 1.7 seconds
+
+  // Status buttons: label, color, order. Canceled projects are rings (toggle).
+  statuses: [
+    { key: "Operating",          label: "Operating",          color: "var(--c-op)" },
+    { key: "Under Construction", label: "Under construction", color: "var(--c-uc)" },
+    { key: "Planned",            label: "Planned",            color: "var(--c-pl)" },
+  ],
+  // County for the zoom button: Loudoun (FIPS 51107)
+  zoomTo: ["51107"],
+};
+
+const projection = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+// The national map is drawn in Albers USA, which tips Virginia clockwise. Rotate
+// everything so Virginia's southern border (36.5°N) runs level.
+const tilt = (() => {
+  const a = projection([-83.67, 36.60]), b = projection([-75.87, 36.55]);
+  return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+})();
+const level = d3.geoIdentity().angle(tilt);
+const place = lonLat => level(projection(lonLat));   // lon/lat → point on the level map
+const path = d3.geoPath(level);
+// Lookup: a project's status (as written in the data) → its dot color
+const colorOf = new Map([...CONFIG.statuses.map(s => [s.key, s.color]), ["Canceled", "var(--ink-2)"]]);
+const parseDay = d3.timeParse("%Y-%m-%d");
+const fmtDay = d3.timeFormat("%b %-d, %Y"), fmtMonth = d3.timeFormat("%b %Y");
+const fmtNum = d3.format(",");
+
+/* =========================================================================
+   2. LOAD DATA (inline blocks in the standalone copy, otherwise files)
+   ========================================================================= */
+// Turns one CSV row (all text) into the record the map uses. A blank cell
+// becomes null ("not listed"), never 0; numbers become numbers.
+const nul = v => (v === "" ? null : v), num = v => (v === "" ? null : +v);
+const projectRow = r => ({
+  row: +r.row, id: +r.id, name: r.name, developer: nul(r.developer), user: nul(r.user),
+  status: r.status, county: r.county, lat: +r.lat, lon: +r.lon,
+  mw: num(r.mw), itMw: num(r.itMw),                                   // capacity, MW
+  first: nul(r.first), firstHow: nul(r.firstHow),                     // first date on record, and how it was found
+  sourceDate: nul(r.sourceDate), constructionStart: nul(r.constructionStart),
+  opens: num(r.opens), link: r.link,
+});
+// Both files are fetched from the server at page load
+Promise.all([d3.csv(CONFIG.projectsUrl, projectRow), d3.json(CONFIG.usAtlasUrl)])
+  .then(([raw, us]) => start(prepare(raw), us))
+  .catch(err => { d3.select("#msg").text("The map data could not load."); console.error(err); });
+
+/* =========================================================================
+   3. PREPARE DATA: parse dates and project latitude/longitude to map
+   pixels. Values are otherwise as in virginia-projects.csv.
+   ========================================================================= */
+function prepare(raw) {
+  const p = raw.map(r => {
+    const [x, y] = place([r.lon, r.lat]);                       // latitude/longitude → map pixels
+    // Keep every field from the CSV row; add the pixel position and the first
+    // date on record as a Date (null if the project has no date)
+    return { ...r, x, y, firstDate: r.first ? parseDay(r.first) : null };
+  });
+  // A few buildings share one coordinate. Nudge the later ones onto a small
+  // spiral so each can be hovered; lat/lon are unchanged.
+  d3.groups(p, r => `${Math.round(r.x / 0.15)},${Math.round(r.y / 0.15)}`).forEach(([, g]) => g.forEach((r, i) => {
+    r.x += 0.12 * Math.sqrt(i) * Math.cos(i * 2.4); r.y += 0.12 * Math.sqrt(i) * Math.sin(i * 2.4);
+  }));
+  // Check in the browser console: projects by status and by how they were dated
+  console.table(d3.rollup(p, v => v.length, r => r.status, r => r.firstHow ?? "no date"));
+  window.vaMap = { projects: p };       // inspect: vaMap.projects.find(r => r.row === 2)
+  // Only dated projects go on the timeline. Largest first, so small dots draw on top.
+  return p.filter(r => r.firstDate).sort((a, c) => (c.mw ?? 0) - (a.mw ?? 0));
+}
+
+/* =========================================================================
+   4. DRAW
+   ========================================================================= */
+function start(projects, us) {
+  d3.select("#msg").remove();
+  const states = topojson.feature(us, us.objects.states).features;
+  const va = states.find(f => f.id === "51");
+
+  // ---- 4a. The view: Virginia plus a margin, cut from the national map
+  const [[x0, y0], [x1, y1]] = path.bounds(va);
+  const pad = 6, view = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
+  const svg = d3.select("#map").attr("viewBox", view.join(" "));
+  const extent = [[view[0], view[1]], [view[0] + view[2], view[1] + view[3]]];
+
+  // ---- 4b. Base map
+  const base = d3.select("#basemap");
+  base.append("path").attr("class", "land").attr("d", path(topojson.feature(us, us.objects.nation)));
+  base.append("path").attr("class", "va").attr("d", path(va));
+  const lines = d3.select("#lines");
+  lines.append("path").attr("class", "counties")
+    .attr("d", path(topojson.mesh(us, us.objects.counties, (a, b) => a !== b && a.id.startsWith("51") && b.id.startsWith("51"))));
+  lines.append("path").attr("class", "states").attr("d", path(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
+  // Loudoun County: tinted, with a dark outline drawn over the county lines
+  const loudoun = topojson.feature(us, us.objects.counties).features.find(f => f.id === "51107");
+  base.append("path").attr("class", "loudoun").style("stroke", "none").attr("d", path(loudoun));
+  lines.append("path").attr("class", "va-line").attr("d", path(topojson.mesh(us, us.objects.states, (a, b) => a.id === "51" || b.id === "51")));
+  lines.append("path").attr("class", "loudoun").style("fill", "none").attr("d", path(loudoun));
+  [["MD", [-76.95, 39.45]], ["W.VA.", [-80.25, 38.7]], ["N.C.", [-79.3, 36.35]], ["KY.", [-82.95, 37.45]], ["TENN.", [-82.5, 36.4]]]
+    .forEach(([t, ll]) => { const [x, y] = place(ll); lines.append("text").attr("class", "statelabel").attr("x", x).attr("y", y).text(t); });
+  // County names for the counties with the most projects, once zoomed in
+  const named = ["Loudoun", "Prince William", "Fairfax", "Mecklenburg", "Henrico", "Culpeper", "Caroline", "Chesterfield", "Spotsylvania", "Fauquier", "Stafford", "Louisa", "Pittsylvania"];
+  const countyLabel = d3.select("#labels").selectAll("text")
+    .data(topojson.feature(us, us.objects.counties).features.filter(f => f.id.startsWith("51") && +f.id.slice(2) < 510 && named.includes(f.properties.name)))
+    .join("text").attr("class", "countylabel").text(f => f.properties.name)
+    .attr("x", f => path.centroid(f)[0]).attr("y", f => path.centroid(f)[1]);
+
+  // ---- 4c. Dots, sized by total facility capacity (area ∝ MW). Sizes
+  // top out at 1,000 MW so a few 2 GW campuses don't shrink the rest;
+  // projects with no capacity listed get the smallest dot.
+  // One circle per dated project, keyed by spreadsheet row, at its projected
+  // point and colored by status. Canceled projects get the "canceled" class
+  // (drawn as rings). All start hidden; update() shows those on record by the date.
+  const dot = d3.select("#dots").selectAll("circle").data(projects, r => r.row).join("circle")
+    .attr("class", r => `dot${r.status === "Canceled" ? " canceled" : ""}`)
+    .attr("cx", r => r.x).attr("cy", r => r.y)
+    .style("fill", r => colorOf.get(r.status))
+    .style("stroke", r => (r.status === "Canceled" ? colorOf.get(r.status) : null))
+    .attr("display", "none");
+  // Capacity → radius in screen pixels. Square root, so a dot's AREA is
+  // proportional to its MW: 1,000 MW (and above, clamped) = 15px radius.
+  const rScreen = d3.scaleSqrt().domain([0, 1000]).range([0, 15]).clamp(true);
+  let zoomK = 1, unit = 1;
+  const sizeDots = () => {
+    // Dots grow a little as you zoom (by zoom^0.4), so crowded areas separate
+    // No capacity listed (mw null) → treated as 0 → the 1.6px minimum dot.
+    // unit converts screen pixels to map units; / zoomK undoes the zoom's scaling.
+    dot.attr("r", r => Math.max(1.6, rScreen(r.mw ?? 0)) * unit * zoomK ** 0.4 / zoomK);
+    d3.selectAll(".statelabel").style("font-size", `${11 * unit / zoomK}px`);
+    countyLabel.style("font-size", `${12 * unit / zoomK}px`).style("stroke-width", `${3 * unit / zoomK}px`)
+      .attr("display", zoomK >= 2 ? null : "none");
+    drawSizeKey();
+  };
+  // Size key: runs 50, 250 and 1,000 MW through the same rScreen scale (and the
+  // same zoom growth), so its circles match the dots at any zoom
+  function drawSizeKey() {
+    const vals = [50, 250, 1000], s = zoomK ** 0.4, rs = vals.map(v => rScreen(v) * s);
+    const slot = rs.map(r => Math.max(2 * r, 54)), H = 2 * rs[2], W = d3.sum(slot) + 8;
+    const k = d3.select("#sizeKey").html("").append("svg").attr("width", W).attr("height", H + 34);
+    k.append("text").attr("x", W / 2).attr("y", 11).attr("text-anchor", "middle").text("Capacity");
+    let cx = 4;
+    vals.forEach((v, i) => {
+      cx += slot[i] / 2;
+      k.append("circle").attr("cx", cx).attr("cy", 16 + H - rs[i]).attr("r", rs[i]);
+      k.append("text").attr("x", cx).attr("y", H + 31).attr("text-anchor", "middle").text(v >= 1000 ? "1 GW+" : `${v} MW`);
+      cx += slot[i] / 2;
+    });
+  }
+  new ResizeObserver(() => { unit = view[2] / document.getElementById("map").clientWidth; sizeDots(); })
+    .observe(document.getElementById("map"));
+
+  // ---- 4d. Zoom and pan (same controls as the other maps)
+  const layer = d3.select("#zoomLayer"), tip = d3.select("#tip"), wrap = document.getElementById("mapwrap");
+  let pinned = null;
+  const jumpBtn = d3.select("#jump");
+  const zoom = d3.zoom().extent(extent).translateExtent(extent).scaleExtent([1, 24])
+    .filter(event => {
+      if (event.type === "wheel") return event.ctrlKey || event.metaKey;
+      if (event.type.startsWith("touch")) return event.touches.length > 1;
+      return !event.button;
+    })
+    .on("zoom", ({ transform }) => {
+      layer.attr("transform", transform);
+      zoomK = transform.k; sizeDots();
+      d3.selectAll("#zoomOut,#zoomReset").property("disabled", zoomK <= 1.001);
+      d3.select("#zoomIn").property("disabled", zoomK >= 24);
+      jumpBtn.text(zoomK > 1.001 ? "Show all of Virginia" : "Zoom to Loudoun County");
+      tip.style("display", "none"); pinned = null;
+    });
+  svg.call(zoom).on("dblclick.zoom", null).style("touch-action", "pan-y");
+  d3.select("#zoomIn").on("click", () => svg.transition().duration(300).call(zoom.scaleBy, 2));
+  d3.select("#zoomOut").on("click", () => svg.transition().duration(300).call(zoom.scaleBy, 0.5));
+  const reset = () => svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+  d3.select("#zoomReset").on("click", reset);
+  d3.selectAll("#zoomOut,#zoomReset").property("disabled", true);
+  const zoomBox = path.bounds({ type: "FeatureCollection", features: topojson.feature(us, us.objects.counties).features.filter(f => CONFIG.zoomTo.includes(f.id)) });
+  jumpBtn.on("click", () => {
+    if (zoomK > 1.001) return reset();
+    const [[a, b], [c, d]] = zoomBox, k = 0.9 * Math.min(view[2] / (c - a), view[3] / (d - b));
+    const t = d3.zoomIdentity.translate(view[0] + view[2] / 2, view[1] + view[3] / 2).scale(k).translate(-(a + c) / 2, -(b + d) / 2);
+    svg.transition().duration(700).call(zoom.transform, t);
+  });
+
+  // ---- 4e. Timeline histogram: projects first on record each year
+  // (canceled ones included). Projects before START have no bar.
+  // The scrubber's value is a week number: 0 = START, `weeks` = END
+  const weeks = d3.timeWeek.count(CONFIG.start, CONFIG.end);
+  const scrub = d3.select("#scrub").attr("max", weeks).property("value", weeks);
+  const dateAt = w => (w >= weeks ? CONFIG.end : d3.timeWeek.offset(CONFIG.start, w));
+  // One bar per calendar year; perYear = year start (ms) → projects first on record that year
+  const yearsR = d3.timeYear.range(CONFIG.start, d3.timeYear.offset(CONFIG.end, 1));
+  const perYear = d3.rollup(projects.filter(r => r.firstDate >= CONFIG.start), v => v.length, r => +d3.timeYear.floor(r.firstDate));
+  const hist = d3.select("#hist"), thumbInset = 8;
+  let nowLabel = null;
+  function drawHistogram() {
+    const width = hist.node().clientWidth, height = 96, axisH = 20, labelY = 12, narrow = width < 480;
+    // x: date → pixels, lined up with the scrubber. y: count → bar height, 0 to the busiest year
+    const x = d3.scaleTime().domain([CONFIG.start, CONFIG.end]).range([thumbInset, width - thumbInset]);
+    const y = d3.scaleLinear().domain([0, d3.max(perYear.values())]).range([height - axisH, 22]);
+    hist.selectAll("*").remove();
+    hist.append("g").selectAll("rect").data(yearsR).join("rect")
+      .attr("class", "bar-y")
+      .attr("x", yr => x(yr) + 1)
+      // The 2026 bar stops at END (Dec. 17), so it is a little narrower than the others
+      .attr("width", yr => Math.max(1, x(d3.min([d3.timeYear.offset(yr, 1), CONFIG.end])) - x(yr) - 2))
+      .attr("y", yr => y(perYear.get(+yr) ?? 0)).attr("height", yr => y(0) - y(perYear.get(+yr) ?? 0))
+      .append("title").text(yr => `${yr.getFullYear()}: ${perYear.get(+yr) ?? 0} first on record`);
+    hist.append("g").attr("class", "axis").attr("transform", `translate(0,${height - axisH})`)
+      .call(d3.axisBottom(x).ticks(d3.timeYear.every(narrow ? 4 : 2)).tickFormat(d3.timeFormat("%Y")).tickSizeOuter(0));
+    const markerX = x(CONFIG.gpt4Launch);
+    const mk = hist.append("g").attr("class", "marker").attr("transform", `translate(${markerX},0)`);
+    mk.append("line").attr("y1", 0).attr("y2", height - axisH);
+    mk.append("text").attr("x", -5).attr("y", labelY).attr("text-anchor", "end").attr("dominant-baseline", "central")
+      .text(narrow ? "GPT-4" : "GPT-4 launches");
+    nowLabel = hist.append("text").attr("class", "now").attr("y", labelY).attr("x", thumbInset)
+      .attr("dominant-baseline", "central").style("font-size", narrow ? "16px" : null);
+  }
+  new ResizeObserver(() => { drawHistogram(); update(); }).observe(hist.node());
+
+  // ---- 4f. Status buttons and the canceled toggle
+  // The statuses currently switched on (all, to start); used in update()
+  const active = new Set(CONFIG.statuses.map(s => s.key));
+  const chips = d3.select("#chips").selectAll("button").data(CONFIG.statuses).join("button")
+    .attr("class", "chip").attr("aria-pressed", "true").style("--c", s => s.color)
+    .html(s => `<i></i>${s.label} <small></small>`)
+    .on("click", (event, s) => {
+      active.has(s.key) ? active.delete(s.key) : active.add(s.key);
+      d3.select(event.currentTarget).attr("aria-pressed", active.has(s.key));
+      update();
+    });
+  d3.select("#showCanceled").on("change", update);
+
+  // ---- 4g. Update: a project shows from its first date on record
+  let playing = null, shownBefore = new Set();
+  function update() {
+    // Dark part of the scrubber track, up to the ball
+    scrub.node().style.setProperty("--p", `${100 * scrub.property("value") / scrub.attr("max")}%`);
+    const now = dateAt(+scrub.property("value"));                 // the date the map is showing
+    const showCanceled = d3.select("#showCanceled").property("checked");
+    const onRecord = projects.filter(r => r.firstDate <= now);                // ignores the buttons
+    // Of those, the ones the buttons and the canceled checkbox let through
+    const shown = onRecord.filter(r => r.status === "Canceled" ? showCanceled : active.has(r.status));
+    const ids = new Set(shown.map(r => r.row));
+    dot.attr("display", r => (ids.has(r.row) ? null : "none"))
+       .classed("new", r => !!playing && ids.has(r.row) && !shownBefore.has(r.row));
+    shownBefore = ids;            // next frame, dots not in this set flash as "new"
+
+    // Figures count projects on record by this date, whatever the buttons
+    // say, and leave canceled projects out
+    const live = onRecord.filter(r => r.status !== "Canceled");
+    d3.select("#figs").selectAll("div").data([
+      [fmtNum(live.length), "data centers on record"],
+      // Capacity sums MW (blank = 0) and converts to GW
+      [`${d3.format(".1f")(d3.sum(live, r => r.mw ?? 0) / 1000)} GW`, "combined capacity"],
+      [fmtNum(live.filter(r => r.status !== "Operating").length), "planned or under construction"],
+      [fmtNum(live.filter(r => r.firstDate >= CONFIG.gpt4Launch).length), "first on record since GPT-4"],
+    ]).join("div").html(([n, label]) => `<b>${n}</b><span>${label}</span>`);
+    // Button counts: projects of each status on record by this date (not affected by the buttons)
+    const counts = d3.rollup(onRecord, v => v.length, r => r.status);
+    chips.select("small").text(s => counts.get(s.key) ?? 0);
+
+    hist.selectAll(".bar-y").classed("on", yr => yr <= now);
+    nowLabel?.text(fmtMonth(now));
+  }
+
+  // ---- 4h. Playback at a constant rate
+  const playBtn = d3.select("#play");
+  function stop() { clearTimeout(playing); playing = null; playBtn.text("▶").attr("aria-label", "Play"); }
+  function step() {
+    const w = +scrub.property("value") + 1;
+    if (w > weeks) return stop();
+    scrub.property("value", w); update();
+    playing = setTimeout(step, CONFIG.msPerWeek);
+  }
+  playBtn.on("click", () => {
+    if (playing) return stop();
+    if (+scrub.property("value") >= weeks) { scrub.property("value", 0); shownBefore = new Set(); update(); }
+    playBtn.text("❚❚").attr("aria-label", "Pause");
+    playing = setTimeout(step, 50);
+  });
+  scrub.on("input", () => { stop(); update(); });
+
+  // ---- 4i. Tooltip (hover; tap or click pins it)
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const howText = { "source": "date of its earliest source", "construction start": "construction start", "opening year": "opening year" };
+  // Fields shown, all from the project's record: name, status, county,
+  // developer and end user, capacity, opening year, first date on record and
+  // how it was found, and the source link. Text is escaped first.
+  function showTip(event, r) {
+    const label = CONFIG.statuses.find(s => s.key === r.status)?.label ?? "Canceled";
+    const firstTxt = r.firstHow === "opening year" ? r.firstDate.getFullYear() : fmtDay(r.firstDate);
+    // Opening year wording depends on status: past for operating, "expected" for a future year
+    const opens = !r.opens ? null : r.status === "Operating" ? `Opened ${r.opens}`
+      : r.opens > 2026 ? `Expected to open ${r.opens}` : `Opening year listed as ${r.opens}`;
+    tip.html(
+      `<h3>${esc(r.name)}</h3>` +
+      `<div class="k"><i style="background:${colorOf.get(r.status)}"></i>${esc(label)}${r.county ? ` · ${esc(r.county)} County` : ""}</div>` +
+      `<p>${[r.developer && esc(r.developer), r.user && `for ${esc(r.user)}`].filter(Boolean).join(" ")}</p>` +
+      `<p>${r.mw ? `${fmtNum(Math.round(r.mw))} MW capacity` : "Capacity not listed"}${opens ? ` · ${opens}` : ""}</p>` +
+      `<p>First on record ${firstTxt} (${howText[r.firstHow]})</p>` +
+      (/^https?:/.test(r.link ?? "") ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">Read the source →</a></p>` : "")
+    ).style("display", "block");
+    const box = wrap.getBoundingClientRect(), t = tip.node();
+    const px = event.clientX - box.left, py = event.clientY - box.top;
+    // Above the pointer if it fits; otherwise beside it, kept inside the map,
+    // so a tooltip never sticks out of the frame and adds a scrollbar
+    const above = py - t.offsetHeight - 12 >= 0;
+    const left = above ? px + 14 : (px + 18 + t.offsetWidth <= box.width ? px + 18 : px - 18 - t.offsetWidth);
+    tip.style("left", `${Math.max(4, Math.min(box.width - t.offsetWidth - 4, left))}px`)
+       .style("top", `${above ? py - t.offsetHeight - 12 : Math.max(4, Math.min(box.height - t.offsetHeight - 4, py - t.offsetHeight / 2))}px`);
+  }
+  dot.on("pointerover", function (event, r) { if (pinned == null) { d3.select(this).classed("hover", true); showTip(event, r); } })
+     .on("pointerout", function () { d3.select(this).classed("hover", false); if (pinned == null) tip.style("display", "none"); })
+     .on("click", (event, r) => { pinned = r.row; showTip(event, r); event.stopPropagation(); });
+  d3.select(document).on("click", event => { if (!event.target.closest(".tip")) { pinned = null; tip.style("display", "none"); } });
+
+  // ---- 4j. Rows for the viewer's "export" feature: every dated project and the
+  // fields the map uses, so the map's data can be downloaded as a table
+  addEventListener("claude:export", e => e.detail.setRows("#map", projects.map(r => ({
+    Row: r.row, ID: r.id, Name: r.name, Developer: r.developer ?? "", Status: r.status, County: r.county ?? "",
+    "Capacity MW": r.mw ?? "", "First on record": r.first, "Dated by": r.firstHow, "Opening year": r.opens ?? "",
+    Latitude: r.lat, Longitude: r.lon, Source: r.link ?? "",
+  }))));
+
+  update();
+}
+
+/* =========================================================================
+   5. EMBED HEIGHT: tells the host page how tall this map is
+   ========================================================================= */
+new ResizeObserver(() => {
+  try { parent.postMessage({ type: "dc-cvmap:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+}).observe(document.querySelector(".viz"));
+}
+</script>
+</body>
+</html>

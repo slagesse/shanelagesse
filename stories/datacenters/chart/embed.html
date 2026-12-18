@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loudoun data center buildings by year</title>
+<meta name="claude:search" content="An embeddable D3 bar chart of how many data center buildings were built each year in Loudoun County, Virginia, from 1990 to 2026. Hover a bar for the year's count. A newsroom-style column chart with a GPT-4 marker and summary figures.">
+<style>
+/* ---- Design tokens: matched to the Ledgerline article template and the map ---- */
+:root{
+  color-scheme:light;
+  --ink:#16181d; --ink-2:#3b404a; --muted:#6b7280; --rule:#e5e7eb;
+  --bg:#ffffff; --brand:#0f2a2e; --accent:#e8a33d;
+  --red:#ae2012;           /* same red as bans on the map */
+  --bar:#0a9396;           /* same teal as moratoriums on the map */
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden}   /* never scroll inside the frame */
+.viz{padding:16px 18px 14px}
+
+/* ---- Chart ---- */
+.wrap{position:relative}
+#chart{width:100%;display:block;overflow:visible}
+.bar{fill:var(--bar)}
+.bar.hover{fill:#077074}
+.bar.flag{fill:var(--red)}
+.bar.flag.hover{fill:#8a1a0e}
+.tip .flagnote{display:block;margin-top:3px;color:var(--red);font-weight:800}
+.hit{fill:transparent;cursor:pointer}
+.axis text{font:13px var(--sans);fill:var(--muted)}
+.axis path,.axis line{stroke:#c9ced4}
+.grid line{stroke:var(--rule)}
+.grid path{display:none}
+.value{font:600 12px var(--sans);fill:var(--ink-2);text-anchor:middle}
+.marker line{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+.marker text{font:800 13px var(--sans);fill:var(--ink-2)}
+.ylab{font:13px var(--sans);fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--rule);border-top:3px solid var(--ink);padding:8px 10px;font-size:13.5px;line-height:1.35;box-shadow:0 6px 20px rgba(15,42,46,.14);display:none;white-space:nowrap}
+.tip b{font-weight:800;font-size:15px}
+
+/* ---- Key figures (below the chart, as on the map) ---- */
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.msg{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="viz">
+  <div class="wrap" id="wrap">
+    <svg id="chart" role="img" aria-label="Bar chart of data center buildings built each year in Loudoun County"></svg>
+    <div class="tip" id="tip"></div>
+    <p class="msg" id="msg">Loading chart…</p>
+  </div>
+  <p class="note">Years with no bar had no data center buildings in the county's data. Figures are as of Sept. 1, 2026.</p>
+</div>
+
+<!-- Library: D3 v7, pinned version -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+/* =========================================================================
+   1. CONFIGURATION
+   ========================================================================= */
+const CONFIG = {
+  // Loudoun County Data Center Dashboard, as a two-column CSV with no
+  // header row: year, number of data center buildings built that year.
+  dataUrl: "../data/loudoun-buildings-by-year.csv",   // served from stories/datacenters/data/
+  gpt4Year: 2023,          // OpenAI released GPT-4 on Mar 14, 2023
+  // The year drawn in red, with a note in its tooltip: Loudoun's Board of
+  // Supervisors voted Nov. 17, 2026, to pause data center applications.
+  flag: { year: 2026, label: "Moratorium introduced" },
+  height: 340,             // chart height in pixels; width follows the page
+};
+
+/* =========================================================================
+   2. LOAD DATA
+   A standalone copy carries the CSV inside <script type="text/csv"
+   id="data-buildings">, so it opens from a folder; otherwise it's fetched.
+   ========================================================================= */
+const inline = document.getElementById("data-buildings");
+(inline ? Promise.resolve(inline.textContent) : d3.text(CONFIG.dataUrl))
+  .then(text => draw(prepare(text)))
+  .catch(err => { d3.select("#msg").text("The chart data could not load."); console.error(err); });
+
+/* =========================================================================
+   3. PREPARE DATA
+   The only change: years missing from the file (1991-97 and 2002-04) are
+   added with a count of 0, so the years run evenly from first to last.
+   ========================================================================= */
+function prepare(text) {
+  // Each CSV line "2019,21" becomes { year: 2019, count: 21 } (the + turns text into numbers)
+  const rows = d3.csvParseRows(text.trim(), ([year, count]) => ({ year: +year, count: +count }));
+  // Lookup: year → count, for the years the file has
+  const byYear = new Map(rows.map(r => [r.year, r.count]));
+  // Every year from the first to the last in the file (1990–2026)
+  const years = d3.range(d3.min(rows, r => r.year), d3.max(rows, r => r.year) + 1);
+  // A year not in the file gets 0; inFile records which were filled in, for the check below
+  const data = years.map(year => ({ year, count: byYear.get(year) ?? 0, inFile: byYear.has(year) }));
+
+  // Checks you can read in the browser console.
+  console.log(`${rows.length} years in the file, ${d3.sum(rows, r => r.count)} buildings in total; ` +
+              `${data.length - rows.length} missing years shown as 0:`, data.filter(d => !d.inFile).map(d => d.year));
+  window.dcChart = { rows, data };
+  return data;
+}
+
+/* =========================================================================
+   4. DRAW
+   ========================================================================= */
+function draw(data) {
+  d3.select("#msg").remove();
+  const svg = d3.select("#chart"), tip = d3.select("#tip");
+  const margin = { top: 28, right: 4, bottom: 28, left: 30 };
+
+  // ---- 4b. Chart, redrawn whenever its width changes
+  function render() {
+    const width = svg.node().clientWidth, height = CONFIG.height;
+    svg.attr("viewBox", `0 0 ${width} ${height}`).attr("height", height).selectAll("*").remove();
+
+    // x: one evenly spaced slot per year. y: building count → height, from 0 up to
+    // the peak year, rounded up to a whole tick (.nice()), so bars start at zero
+    const x = d3.scaleBand().domain(data.map(d => d.year)).range([margin.left, width - margin.right]).padding(0.18);
+    const y = d3.scaleLinear().domain([0, d3.max(data, d => d.count)]).nice().range([height - margin.bottom, margin.top]);
+
+    // Horizontal gridlines and y labels
+    svg.append("g").attr("class", "grid axis").attr("transform", `translate(${margin.left},0)`)
+      .call(d3.axisLeft(y).ticks(4).tickSize(-(width - margin.left - margin.right)).tickPadding(6))
+      .call(g => g.selectAll("line").attr("stroke", "var(--rule)"));
+    svg.append("text").attr("class", "ylab").attr("x", margin.left - 26).attr("y", 12).text("Buildings");
+
+    // x axis: short years (’90, ’00, ’26); every 4th year on narrow screens, every 2nd on wide ones
+    const every = width < 520 ? 4 : 2;
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${height - margin.bottom})`)
+      .call(d3.axisBottom(x).tickValues(data.map(d => d.year).filter(yr => (yr - data[0].year) % every === 0))   // counted from the first year, so ’90 and ’26 both get labels
+        .tickFormat(yr => "’" + String(yr).slice(-2)).tickSizeOuter(0));
+
+    // GPT-4 marker, at the start of 2023's bar
+    const mx = x(CONFIG.gpt4Year) - x.step() * x.padding() / 2;
+    const mk = svg.append("g").attr("class", "marker").attr("transform", `translate(${mx},0)`);
+    mk.append("line").attr("y1", margin.top - 14).attr("y2", height - margin.bottom);
+    // Label sits left of the line: the recent years leave no room on the right
+    mk.append("text").attr("x", -5).attr("y", margin.top - 8).attr("text-anchor", "end")
+      .text(width < 520 ? "GPT-4" : "GPT-4 launches");
+
+    // Bars, with rounded tops
+    const bw = x.bandwidth(), r = Math.min(3, bw / 2);
+    // Each bar runs from 0 (y1) up to its count (y0); a year with 0 draws nothing
+    const barPath = d => {
+      const x0 = x(d.year), y0 = y(d.count), y1 = y(0);
+      if (!d.count) return "";
+      return `M${x0},${y1}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + bw - r}Q${x0 + bw},${y0} ${x0 + bw},${y0 + r}V${y1}Z`;
+    };
+    // One bar per year; the flagged year (2026) gets the "flag" class, which colors it red
+    const bars = svg.append("g").selectAll("path").data(data).join("path").attr("class", d => `bar${d.year === CONFIG.flag.year ? " flag" : ""}`).attr("d", barPath);
+
+
+    // Value labels on the tallest bars only (every bar has a tooltip)
+    if (bw >= 14) svg.append("g").selectAll("text").data(data.filter(d => d.count >= 15)).join("text")
+      .attr("class", "value").attr("x", d => x(d.year) + bw / 2).attr("y", d => y(d.count) - 5).text(d => d.count);
+
+    // Hover targets: the full height of each year's column, wider than the bar
+    svg.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit")
+      .attr("x", d => x(d.year) - x.step() * x.padding() / 2).attr("width", x.step())
+      .attr("y", margin.top).attr("height", height - margin.top - margin.bottom)
+      .on("pointerenter", (event, d) => {
+        bars.classed("hover", b => b === d);
+        // Tooltip: the year and its count, plus the flag note on the flagged year
+        tip.html(`<b>${d.year}</b><br>${d.count} data center building${d.count === 1 ? "" : "s"}` +
+                 (d.year === CONFIG.flag.year ? `<span class="flagnote">${CONFIG.flag.label}</span>` : "")).style("display", "block");
+        const box = document.getElementById("wrap").getBoundingClientRect(), t = tip.node();
+        const cx = x(d.year) + bw / 2;
+        tip.style("left", `${Math.max(0, Math.min(box.width - t.offsetWidth, cx - t.offsetWidth / 2))}px`)
+           .style("top", `${Math.max(0, y(d.count) - t.offsetHeight - 10)}px`);
+      })
+      .on("pointerleave", () => { bars.classed("hover", false); tip.style("display", "none"); });
+  }
+  new ResizeObserver(render).observe(svg.node());
+
+  // ---- 4c. Rows for the viewer's "export" feature: every year, including the zero years added
+  addEventListener("claude:export", e => e.detail.setRows("#chart", data.map(d => ({ Year: d.year, Buildings: d.count }))));
+}
+
+/* =========================================================================
+   5. EMBED HEIGHT: tells the host page how tall this chart is
+   ========================================================================= */
+new ResizeObserver(() => {
+  try { parent.postMessage({ type: "dc-chart:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+}).observe(document.querySelector(".viz"));
+}
+</script>
+</body>
+</html>
