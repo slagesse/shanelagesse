@@ -183,8 +183,10 @@ function draw(data) {
 /* =========================================================================
    5. EMBED HEIGHT: tells the host page how tall this chart is
    ========================================================================= */
+// ready = the graphic is drawn ("Loading…" message gone). The host page ignores
+// heights sent before then, so a slow data load can't lock in the loading height.
 new ResizeObserver(() => {
-  try { parent.postMessage({ type: "dc-chart:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+  try { parent.postMessage({ type: "dc-chart:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height), ready: !document.getElementById("msg") }, "*"); } catch (e) {}
 }).observe(document.querySelector(".viz"));
 }
 </script>

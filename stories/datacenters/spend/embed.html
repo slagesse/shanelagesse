@@ -154,6 +154,13 @@ function draw(data) {
     co.append("circle").attr("r", 4);
     co.append("text").attr("class", "halo").attr("x", -6).attr("y", -10).attr("text-anchor", "end").text(`${fmtB(peak.value)}, ${d3.timeFormat("%b. %Y")(peak.date)}`);
 
+    // Callout on the latest month (preliminary), labeled the same way, left of the point
+    const last = data.at(-1);
+    const cl = svg.append("g").attr("class", "callout").attr("transform", `translate(${x(last.date)},${y(last.value)})`);
+    cl.append("circle").attr("r", 4);
+    cl.append("text").attr("class", "halo").attr("x", -8).attr("y", 4).attr("text-anchor", "end")
+      .text(`${fmtB(last.value)}, ${d3.timeFormat("%b. %Y")(last.date)}`);
+
     // Crosshair and tooltip, by nearest month
     const cross = svg.append("g").attr("class", "cross").style("display", "none");
     cross.append("line").attr("y1", margin.top).attr("y2", height - margin.bottom);
@@ -185,8 +192,10 @@ function draw(data) {
 /* =========================================================================
    5. EMBED HEIGHT: tells the host page how tall this chart is
    ========================================================================= */
+// ready = the graphic is drawn ("Loading…" message gone). The host page ignores
+// heights sent before then, so a slow data load can't lock in the loading height.
 new ResizeObserver(() => {
-  try { parent.postMessage({ type: "dc-spend:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+  try { parent.postMessage({ type: "dc-spend:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height), ready: !document.getElementById("msg") }, "*"); } catch (e) {}
 }).observe(document.querySelector(".viz"));
 }
 </script>

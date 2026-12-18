@@ -581,8 +581,10 @@ function start(records, us) {
    5. EMBED HEIGHT
    Tells the host page how tall this map is, so its iframe can fit it.
    ========================================================================= */
+// ready = the graphic is drawn ("Loading…" message gone). The host page ignores
+// heights sent before then, so a slow data load can't lock in the loading height.
 new ResizeObserver(() => {
-  try { parent.postMessage({ type: "dc-map:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height) }, "*"); } catch (e) {}
+  try { parent.postMessage({ type: "dc-map:height", height: Math.ceil(document.querySelector(".viz").getBoundingClientRect().height), ready: !document.getElementById("msg") }, "*"); } catch (e) {}
 }).observe(document.querySelector(".viz"));
 }
 </script>
